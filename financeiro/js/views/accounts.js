@@ -7,14 +7,14 @@ import { errText } from "../store.js";
 
 const COLORS = [["#173B5E", "Azul-marinho"], ["#820AD1", "Roxo"], ["#EC0000", "Vermelho"], ["#00A7E1", "Azul-claro"], ["#FF7A00", "Laranja"], ["#1D7F55", "Verde"], ["#D8A64E", "Dourado"], ["#5C6673", "Cinza"]];
 
-export function openAccountForm(app, a = null) {
+export function openAccountForm(app, a = null, preset = {}) {
   const st = app.store.state;
   const debt = a && a.type === "divida";
   openForm({
     title: a ? "Editar conta" : "Nova conta",
     // A loan is stored as a negative balance; the form shows the debt as a positive number.
     values: a ? { ...a, opening: debt ? "" : moneyField(a.opening), openingNeg: !debt && a.opening < 0, openingDebt: debt ? moneyField(-a.opening) : "" }
-      : { type: "corrente", color: "#173B5E", status: "ativa", openDate: today(), opening: "", openingDebt: "" },
+      : { type: "corrente", color: "#173B5E", status: "ativa", openDate: today(), opening: "", openingDebt: "", ...preset },
     fields: [
       { key: "name", label: "Nome", required: true, placeholder: "Ex.: Nubank, Santander, Carteira" },
       { key: "institution", label: "Instituição", placeholder: "Ex.: Nu Pagamentos" },
@@ -63,7 +63,12 @@ export function viewAccounts(app, id) {
     ["Empréstimos e financiamentos", accounts.filter(a => a.type === "divida")],
     ["Fora do saldo", accounts.filter(a => a.type === "externo")]
   ];
-  if (app.params().nova === "1" && !app.ui._accFormShown) { app.ui._accFormShown = true; setTimeout(() => openAccountForm(app), 0); }
+  // #/contas?nova=1 (or ?nova=<tipo>) opens the form once; the address is cleaned so the link works every time.
+  const nova = app.params().nova;
+  if (nova) {
+    history.replaceState(null, "", location.pathname + location.search + "#/contas");
+    setTimeout(() => openAccountForm(app, null, F.ACCOUNT_TYPES[nova] ? { type: nova } : {}), 0);
+  }
   const accCard = a => {
     const b = bal[a.id] || 0, debt = a.type === "divida";
     return h("a", { class: "acc", href: "#/contas/" + a.id, style: { "--c": a.color || "#173B5E", textDecoration: "none" } },

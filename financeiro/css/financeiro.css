@@ -142,6 +142,11 @@ main { display: grid; gap: 20px; padding-block: 16px 64px; max-width: 1280px; ou
 .card-head h2 { font-size: 18px; }
 .card-head .sub { color: var(--muted); font-size: 13px; }
 .grid2 { display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+/* Two charts side by side keep the same height; an empty one centers its message */
+.grid2.eq { align-items: stretch; }
+.chart-card { grid-template-rows: auto 1fr; }
+.chart-empty { display: grid; place-items: center; min-height: 200px; border: 1px dashed var(--line); border-radius: 12px; }
+.chart-empty .empty { justify-items: center; text-align: center; }
 .grid3 { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
 .cols-wide { display: grid; gap: 20px; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
 @media (max-width: 1100px) { .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cols-wide { grid-template-columns: minmax(0, 1fr); } }

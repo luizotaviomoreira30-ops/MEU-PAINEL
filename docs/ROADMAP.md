@@ -11,6 +11,7 @@ Estado real de cada parte. "Feito" = implementado, testado e publicado. Nada aqu
 
 ### Meu Financeiro (`/financeiro/`)
 - [x] Visão geral (patrimônio, saldos, investido, mês, gráficos, alertas, próximos 30 dias, faturas, orçamento)
+- [x] Visão geral sem dados explica o que fazer (gráficos, alertas, investimentos) e compara receitas e despesas com o mês anterior
 - [x] Lançamentos (filtros, busca, paginação, pagar/receber, duplicar, exclusão com histórico)
 - [x] Contas (incluindo dívida e externa) e extrato com saldo acumulado
 - [x] Cartões, faturas por vencimento, parcelas, pagamento de fatura, estornos

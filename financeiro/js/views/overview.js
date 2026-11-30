@@ -16,12 +16,14 @@ export function viewOverview(app) {
   const cashAccounts = activeAccounts(st).filter(a => F.accountGroup(a) === "ativo" && a.type !== "investimento");
   const cashTotal = cashAccounts.reduce((s, a) => s + (bal[a.id] || 0), 0);
 
+  // "+12% vs. outubro": always a line, even when last month had nothing to compare.
+  const prevName = monthLabel(F.addMonths(mk, -1)).split(" ")[0].toLowerCase();
   const delta = (now, before, invert) => {
-    if (!before) return null;
+    if (!before) return now ? prevName + ": " + brl(0) : "igual a " + prevName;
     const d = Math.round((now - before) / Math.abs(before) * 100);
-    if (!d) return "igual ao mês anterior";
+    if (!d) return "igual a " + prevName;
     const good = invert ? d < 0 : d > 0;
-    return h("span", { class: good ? "pos" : "neg", text: (d > 0 ? "▲ " : "▼ ") + Math.abs(d) + "% vs " + monthLabel(F.addMonths(mk, -1), true) });
+    return h("span", { class: good ? "pos" : "neg", text: (d > 0 ? "+" : "-") + Math.abs(d) + "% vs. " + prevName });
   };
   const kpi = (label, ic, value, detail, cls = "", to) => h(to ? "a" : "div", { class: "kpi " + cls, href: to || null, style: to ? { textDecoration: "none" } : null },
     h("span", { class: "k" }, icon(ic), label), h("span", { class: "v", text: value }), detail ? h("span", { class: "d" }, detail) : null);
@@ -33,7 +35,9 @@ export function viewOverview(app) {
   const kpis = h("div", { class: "kpis" },
     kpi("Patrimônio líquido", "shield", brl(nw.net), h("span", {}, "Ativos " + brl(nw.assets) + " · Passivos " + brl(nw.liabilities)), "hero", "#/contas"),
     kpi("Saldo das contas", "bank", brl(cashTotal), plural(cashAccounts.length, "conta", "contas"), "", "#/contas"),
-    kpi("Total investido", "invest", brl(nw.invested), nw.invested ? null : "Cadastre uma conta do tipo Investimentos", "", "#/contas"),
+    nw.invested || activeAccounts(st).some(a => a.type === "investimento")
+      ? kpi("Total investido", "invest", brl(nw.invested), null, "", "#/contas")
+      : kpi("Total investido", "invest", brl(0), h("a", { class: "link", href: "#/contas?nova=investimento", text: "Cadastre uma conta do tipo Investimentos" })),
     kpi("Receitas do mês", "up", brl(cur.income + cur.yields), delta(cur.income + cur.yields, prev.income + prev.yields)),
     kpi("Despesas do mês", "down", brl(cur.expense), delta(cur.expense, prev.expense, true)),
     kpi("Resultado do mês", "chart", signed(cur.result), cur.plannedExpense || cur.plannedIncome
@@ -42,14 +46,18 @@ export function viewOverview(app) {
   // Charts
   const series = monthSeries(st, mk, 6);
   const labels = series.map(x => monthLabel(x.month, true));
-  const flow = h("section", { class: "card" },
+  // A chart with nothing in it only repeats "R$ 0": show what to do instead.
+  const noChart = () => h("div", { class: "chart-empty" }, emptyState("Sem lançamentos ainda.", "+ Lançamento", () => openTxnForm(app)));
+  const flowVals = { inc: series.map(x => x.income + x.yields), exp: series.map(x => x.expense) };
+  const flow = h("section", { class: "card chart-card" },
     h("div", { class: "card-head" }, h("h2", { text: "Receitas × despesas" }), h("span", { class: "sub", text: "últimos 6 meses · realizado" })),
-    groupedBars({ labels, highlight: 5, series: [
-      { name: "Receitas", color: "var(--chart-1)", values: series.map(x => x.income + x.yields) },
-      { name: "Despesas", color: "var(--chart-2)", values: series.map(x => x.expense) }] }));
-  const worth = h("section", { class: "card" },
+    [...flowVals.inc, ...flowVals.exp].some(v => v) ? groupedBars({ labels, highlight: 5, series: [
+      { name: "Receitas", color: "var(--chart-1)", values: flowVals.inc },
+      { name: "Despesas", color: "var(--chart-2)", values: flowVals.exp }] }) : noChart());
+  const worthPts = series.map(x => ({ label: monthLabel(x.month, true), value: netWorthAt(st, x.month === t.slice(0, 7) ? t : endOfMonth(x.month)).net }));
+  const worth = h("section", { class: "card chart-card" },
     h("div", { class: "card-head" }, h("h2", { text: "Evolução patrimonial" }), h("span", { class: "sub", text: "patrimônio líquido no fim de cada mês" })),
-    lineChart({ points: series.map(x => ({ label: monthLabel(x.month, true), value: netWorthAt(st, x.month === t.slice(0, 7) ? t : endOfMonth(x.month)).net })) }));
+    worthPts.some(x => x.value) ? lineChart({ points: worthPts }) : noChart());
 
   const cats = Object.entries(cur.byCategory).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const top = cats.slice(0, 5), rest = cats.slice(5).reduce((s, [, v]) => s + v, 0);
@@ -112,9 +120,12 @@ export function viewOverview(app) {
 
   // Alerts
   const al = alerts(st, t);
+  // With no entries and no budget there is nothing to check yet: say so instead of "tudo em ordem".
+  const nothingToWatch = !al.length && !txns.length && !brows.some(r => r.limit > 0);
   const alertBlock = h("section", { class: "card" },
-    h("div", { class: "card-head" }, h("h2", { text: "Alertas" }), h("span", { class: "sub", text: al.length ? plural(al.length, "ponto de atenção", "pontos de atenção") : "tudo em ordem" })),
+    h("div", { class: "card-head" }, h("h2", { text: "Alertas" }), h("span", { class: "sub", text: al.length ? plural(al.length, "ponto de atenção", "pontos de atenção") : nothingToWatch ? "" : "tudo em ordem" })),
     al.length ? h("div", { style: { display: "grid", gap: "8px" } }, al.slice(0, 6).map(a => h("a", { class: "alert " + a.level, href: a.to, style: { textDecoration: "none" } }, icon("alert"), h("span", { text: a.text }))))
+      : nothingToWatch ? h("div", { class: "alert info" }, icon("info"), h("span", { text: "Cadastre lançamentos e um orçamento para ativar os alertas." }))
       : h("div", { class: "alert info" }, icon("info"), h("span", { text: "Nenhum alerta: orçamento, faturas e saldos sem problemas." })));
 
   // Investments distribution (by investment account)
@@ -126,7 +137,7 @@ export function viewOverview(app) {
         h("span", { class: "amt" }, brl(bal[a.id]), h("small", { text: Math.round(bal[a.id] / nw.invested * 100) + "%" }))))))) : null;
 
   return [header, kpis,
-    h("div", { class: "grid2" }, flow, worth),
+    h("div", { class: "grid2 eq" }, flow, worth),
     h("div", { class: "cols-wide" }, byCat, alertBlock),
     h("div", { class: "grid3" }, accBlock, upcomingBlock, invBlock || budgetBlock),
     invBlock ? h("div", { class: "grid2" }, budgetBlock, invDist) : null];
