@@ -106,7 +106,9 @@ export function confirmButton(label, confirmLabel, run, cls = "btn danger") {
    fields: { key, label, type: text|money|date|month|select|textarea|checkbox|number|seg|node, options, show(values),
              full, required, hint, placeholder, suggestions }
    The form re-checks each field's show() whenever a value changes, so one form serves several kinds. */
-export function openForm({ title, fields, values = {}, onSave, onDelete, deleteLabel = "Excluir", extra, saveLabel = "Salvar", onChange }) {
+// Fields marked `more: true` go into a "Mais detalhes" box, closed by default.
+// `again` ({ label, run(state) }) adds a second save button that saves and then calls run to start the next entry.
+export function openForm({ title, fields, values = {}, onSave, onDelete, deleteLabel = "Excluir", extra, saveLabel = "Salvar", onChange, again }) {
   let saving = false;
   const state = { ...values };
   const onKey = e => { if (e.key === "Escape") close(); };
@@ -114,6 +116,12 @@ export function openForm({ title, fields, values = {}, onSave, onDelete, deleteL
   const formId = "form-" + Math.random().toString(36).slice(2, 9);
   const form = h("form", { class: "form", id: formId, novalidate: true });
   const rows = [];
+  // "Mais detalhes": optional fields, out of the way until asked for.
+  const moreGrid = h("div", { class: "more-grid" });
+  const moreSum = h("summary", {}, h("span", { text: "Mais detalhes" }), h("small", { class: "more-count" }));
+  const moreBox = h("details", { class: "more-box full" }, moreSum, moreGrid);
+  let moreAdded = false;
+  const filled = v => v !== "" && v != null && v !== false;
   const read = () => {
     for (const f of fields) {
       if (!f.key || f.type === "node" || f.type === "seg") continue;
@@ -126,13 +134,17 @@ export function openForm({ title, fields, values = {}, onSave, onDelete, deleteL
   const refresh = () => {
     read();
     for (const { f, row } of rows) row.hidden = f.show ? !f.show(state) : false;
+    const extras = rows.filter(r => r.f.more && !r.row.hidden);
+    moreBox.hidden = !extras.length;
+    const n = extras.filter(r => r.f.key && filled(state[r.f.key])).length;
+    moreSum.querySelector(".more-count").textContent = n ? (n === 1 ? "1 preenchido" : n + " preenchidos") : "";
   };
   for (const f of fields) {
     let row;
     if (f.type === "node") row = h("div", { class: "full" }, typeof f.node === "function" ? f.node(state) : f.node);
     else if (f.type === "heading") row = h("h3", { class: "full", style: { fontSize: "15px" }, text: f.label });
     else if (f.type === "seg") {
-      const seg = h("div", { class: "seg", role: "group", "aria-label": f.label });
+      const seg = h("div", { class: "seg seg-line", role: "group", "aria-label": f.label });
       const paint = () => { for (const b of seg.children) b.setAttribute("aria-pressed", b.dataset.v === state[f.key] ? "true" : "false"); };
       for (const [v, l] of f.options) seg.append(h("button", { type: "button", "data-v": v, text: l, onclick: () => { state[f.key] = v; paint(); refresh(); onChange && onChange(state, form); } }));
       paint();
@@ -167,32 +179,37 @@ export function openForm({ title, fields, values = {}, onSave, onDelete, deleteL
         f.hint ? h("span", { class: "hint", text: f.hint }) : null);
     }
     rows.push({ f, row });
-    form.append(row);
+    if (f.more) { moreAdded = true; moreGrid.append(row); }
+    else form.append(row);
   }
+  if (moreAdded) form.append(moreBox);   // always last, after the main fields
   const errEl = h("p", { class: "form-error", role: "alert", hidden: true });
   // The save button sits outside the form but belongs to it, so Enter and the click both submit.
   const submit = h("button", { type: "submit", form: formId, class: "btn primary", text: saveLabel });
+  let wantAgain = false;
+  const againBtn = again ? h("button", { type: "button", class: "btn", text: again.label, onclick: () => { wantAgain = true; form.requestSubmit(); } }) : null;
   const showErr = m => { errEl.textContent = m; errEl.hidden = false; };
   const left = h("div", { style: { display: "flex", gap: "8px", flexWrap: "wrap" } });
   if (onDelete) left.append(confirmButton(deleteLabel, "Confirmar", async () => { saving = true; const ok = await onDelete(); saving = false; if (ok) close(); else showErr("Não foi possível excluir. Tente de novo."); return ok; }));
   for (const x of extra || []) left.append(h("button", { type: "button", class: "btn", text: x.label, onclick: async () => { const r = await x.run(read()); if (r === true) close(); else if (typeof r === "string") showErr(r); } }));
   const modal = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": title },
     h("h2", { text: title }), form, errEl,
-    h("div", { class: "modal-actions" }, left, h("div", { class: "right" }, h("button", { type: "button", class: "btn", text: "Cancelar", onclick: close }), submit)));
+    h("div", { class: "modal-actions" }, left, h("div", { class: "right" }, h("button", { type: "button", class: "btn", text: "Cancelar", onclick: close }), againBtn, submit)));
   form.addEventListener("submit", async e => {
     e.preventDefault();
+    const nextToo = wantAgain; wantAgain = false;
     if (saving) return;
     read();
     for (const { f, row } of rows) {
       if (row.hidden || !f.required || !f.key) continue;
       if (state[f.key] === "" || state[f.key] == null) { showErr("Preencha: " + f.label.toLowerCase() + "."); return; }
     }
-    saving = true; submit.disabled = true; submit.textContent = "Salvando…"; errEl.hidden = true;
+    saving = true; submit.disabled = true; if (againBtn) againBtn.disabled = true; submit.textContent = "Salvando…"; errEl.hidden = true;
     let res;
     try { res = await onSave({ ...state }); } catch (err) { console.error(err); res = false; }
     saving = false;
-    if (res === true) { close(); return; }
-    submit.disabled = false; submit.textContent = saveLabel;
+    if (res === true) { close(); if (nextToo && again) again.run({ ...state }); return; }
+    submit.disabled = false; if (againBtn) againBtn.disabled = false; submit.textContent = saveLabel;
     showErr(typeof res === "string" ? res : "Não foi possível salvar. O que você digitou continua aqui; tente de novo.");
   });
   const scrim = h("div", { class: "scrim", onclick: e => { if (e.target === scrim) close(); } }, modal);

@@ -13,6 +13,16 @@ function whereOptions(st, includeCards) {
 }
 const accountOptions = (st, filter = () => true) => [["", "Escolha…"], ...activeAccounts(st).filter(filter).map(a => [a.id, a.name])];
 const descSuggestions = st => [...new Set(live(st).filter(t => t.desc).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(t => t.desc.trim()))].slice(0, 80);
+const norm = s => String(s || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// The category used the last time this description was entered (same kind of category), if it still exists.
+function categoryFor(st, desc, catKind) {
+  const key = norm(desc);
+  if (!key) return "";
+  const usable = new Set(categoriesOf(st, catKind).map(c => c.id));
+  const last = live(st).filter(t => t.categoryId && usable.has(t.categoryId) && norm(t.desc) === key)
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || b.date.localeCompare(a.date))[0];
+  return last ? last.categoryId : "";
+}
 
 // Values the form shows for an existing transaction (or a preset).
 function toValues(t) {
@@ -32,8 +42,18 @@ export function openTxnForm(app, existing = null, preset = {}) {
   const values = toValues(t0);
   if (isNew && !existing) {
     values.method = app.recall("method", "");
-    if (!values.where && values.kind === "despesa") values.where = app.recall("where", "");
-    if (!values.accountId && (values.kind === "receita" || values.kind === "rendimento")) values.accountId = app.recall("incomeAccount", "");
+    const accs = activeAccounts(st), cards = activeCards(st);
+    const valid = w => (w.startsWith("a:") && accs.some(a => a.id === w.slice(2))) || (w.startsWith("c:") && cards.some(c => c.id === w.slice(2)));
+    // Only one place to pay from: it comes selected. Several: the last one used.
+    if (!values.where) {
+      const last = app.recall("where", "");
+      values.where = valid(last) ? last : accs.length + cards.length === 1 ? (accs.length ? "a:" + accs[0].id : "c:" + cards[0].id) : "";
+    }
+    if (!values.accountId) {
+      const last = app.recall("incomeAccount", "");
+      values.accountId = accs.some(a => a.id === last) ? last : accs.length === 1 ? accs[0].id : "";
+    }
+    if (!values.fromId) { const last = app.recall("fromAccount", ""); values.fromId = accs.some(a => a.id === last) ? last : ""; }
   }
   if (existing && existing.kind === "pagamento_fatura") return app.openInvoicePayment(cardById(st, existing.toId), existing.invoice, existing);
   const locked = existing && existing.installment;   // one installment of a purchase: kind and card stay
@@ -69,6 +89,15 @@ export function openTxnForm(app, existing = null, preset = {}) {
       onChange: (s, el) => {
         // Fields that depend on the kind or on the card are rebuilt; the rest keeps its value.
         if (s._lastKind !== s.kind || s._lastCard !== String(isCard(s))) { s._lastKind = s.kind; s._lastCard = String(isCard(s)); rebuild(); return; }
+        // A description used before brings back its category, unless the category was chosen by hand.
+        if (s.desc !== s._lastDesc) {
+          s._lastDesc = s.desc;
+          const sel = el.elements.categoryId;
+          if (sel && (!s.categoryId || s._catAuto === s.categoryId)) {
+            const cat = categoryFor(st, s.desc, catKind(s));
+            if (cat) { sel.value = cat; s.categoryId = cat; s._catAuto = cat; }
+          }
+        }
         const hint = el.querySelector("[data-hint=inv]"); if (hint) hint.replaceChildren(invoiceHint(s) || "");
         const ah = el.querySelector("[data-hint=adj]"); if (ah) ah.replaceChildren(adjustHint(s));
       },
@@ -95,16 +124,16 @@ export function openTxnForm(app, existing = null, preset = {}) {
           options: s => [["efetivado", (s.kind === "receita" || s.kind === "rendimento") ? "Recebido" : s.kind === "transferencia" ? "Feita" : "Pago"],
             ["previsto", (s.kind === "receita" || s.kind === "rendimento") ? "A receber" : s.kind === "transferencia" ? "Agendada" : "A pagar"]] },
         { key: "dueDate", label: "Vencimento", type: "date", show: s => !isCard(s) && s.kind !== "ajuste" && s.status === "previsto" },
-        { key: "paidDate", label: "Data do pagamento", type: "date", hint: "Se ficar vazio, vale a data da movimentação.", show: s => !isCard(s) && (s.kind === "despesa" || s.kind === "receita") && s.status === "efetivado" },
+        { more: true, key: "paidDate", label: "Data do pagamento", type: "date", hint: "Se ficar vazio, vale a data da movimentação.", show: s => !isCard(s) && (s.kind === "despesa" || s.kind === "receita") && s.status === "efetivado" },
         // classification
         { key: "categoryId", label: "Categoria", type: "select", show: s => s.kind !== "transferencia" && s.kind !== "ajuste",
           options: s => [["", "Escolha…"], ...categoriesOf(st, catKind(s)).map(c => [c.id, c.name])] },
-        { key: "subcategory", label: "Subcategoria (opcional)", placeholder: "Ex.: Padaria", show: s => s.kind === "despesa" || s.kind === "receita" },
-        { key: "method", label: "Forma de pagamento", type: "select", options: METHODS, show: s => (s.kind === "despesa" || s.kind === "receita") && !isCard(s) },
-        { key: "repeat", label: "Repetir todo mês", type: "checkbox", hint: "(aluguel, salário, assinatura): o painel cria os próximos meses como previstos, sem duplicar.",
+        { more: true, key: "subcategory", label: "Subcategoria (opcional)", placeholder: "Ex.: Padaria", show: s => s.kind === "despesa" || s.kind === "receita" },
+        { more: true, key: "method", label: "Forma de pagamento", type: "select", options: METHODS, show: s => (s.kind === "despesa" || s.kind === "receita") && !isCard(s) },
+        { more: true, key: "repeat", label: "Repetir todo mês", type: "checkbox", hint: "(aluguel, salário, assinatura): o painel cria os próximos meses como previstos, sem duplicar.",
           show: s => isNew && !locked && (s.kind === "despesa" || s.kind === "receita") && (Number(s.parcelas) || 1) === 1 },
-        { key: "tags", label: "Etiquetas (separe por vírgula)", full: true, placeholder: "Ex.: viagem, casa" },
-        { key: "notes", label: "Observações", type: "textarea", rows: 2, full: true }
+        { more: true, key: "tags", label: "Etiquetas (separe por vírgula)", full: true, placeholder: "Ex.: viagem, casa" },
+        { more: true, key: "notes", label: "Observações", type: "textarea", rows: 2, full: true }
       ],
       onDelete: existing && !preset.duplicate ? async () => { await app.store.remove("finTxns", existing.id); toast("Lançamento excluído (fica no histórico)"); return true; } : null,
       extra: existing && !preset.duplicate ? [
@@ -114,9 +143,14 @@ export function openTxnForm(app, existing = null, preset = {}) {
           try { await app.store.removeMany("finTxns", ids); toast(ids.length + " parcelas excluídas"); return true; } catch (e) { return errText(e); }
         } }] : [])
       ] : null,
-      onSave: s => save(s)
+      onSave: s => save(s),
+      // Keeps the kind, the account or card and the date; the rest starts empty.
+      again: isNew && !locked ? { label: "Salvar e lançar outro", run: s => setTimeout(() => openTxnForm(app, null, {
+        kind: s.kind, date: s.date, where: s.where, accountId: s.accountId, fromId: s.fromId, toId: s.toId,
+        status: s.kind === "despesa" && String(s.where).startsWith("c:") ? "efetivado" : s.status }), 0) } : null
     });
     form.state._lastKind = form.state.kind; form.state._lastCard = String(isCard(form.state));
+    if (form.state._lastDesc === undefined) form.state._lastDesc = form.state.desc;
   };
 
   async function save(s) {
@@ -169,6 +203,7 @@ export function openTxnForm(app, existing = null, preset = {}) {
       app.remember("method", txn.method || "");
       if (kind === "receita" || kind === "rendimento") app.remember("incomeAccount", txn.accountId || "");
       else if (kind === "despesa") app.remember("where", txn.cardId ? "c:" + txn.cardId : "a:" + txn.accountId);
+      else if (kind === "transferencia") app.remember("fromAccount", txn.fromId || "");
       const n = Number(s.parcelas) || 1;
       if (isNew && txn.cardId && kind === "despesa" && n > 1) {
         const parts = F.buildInstallments(txn, n, cardById(st, txn.cardId), app.store.newId("finTxns"));

@@ -17,6 +17,7 @@ Estado real de cada parte. "Feito" = implementado, testado e publicado. Nada aqu
 - [x] Orçamento por categoria com níveis 50/75/90/100%
 - [x] Contas a pagar e receber: vencidas, próximos dias, faturas em aberto, "Paguei"/"Recebi", saldo estimado depois dos pagamentos
 - [x] Relatórios com exportação CSV, Excel e PDF
+- [x] Novo lançamento mais rápido: conta e categoria lembradas, "Mais detalhes", abas em uma linha, Enter salva, "Salvar e lançar outro"
 - [x] Configurações: categorias, integração com o Painel, importação dos gastos do Painel, backup, histórico de alterações
 
 ### Meu Painel
