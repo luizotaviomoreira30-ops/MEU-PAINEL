@@ -13,7 +13,7 @@ export function viewOverview(app) {
   const nw = netWorthAt(st, asOf);
   const cur = F.monthSummary(txns, mk), prev = F.monthSummary(txns, F.addMonths(mk, -1));
   const bal = F.balances(st.accounts, txns, asOf);
-  const cashAccounts = activeAccounts(st).filter(a => F.accountGroup(a) === "ativo" && a.type !== "investimento");
+  const cashAccounts = activeAccounts(st).filter(F.isCashAccount);
   const cashTotal = cashAccounts.reduce((s, a) => s + (bal[a.id] || 0), 0);
 
   // "+12% vs. outubro": always a line, even when last month had nothing to compare.
@@ -74,7 +74,7 @@ export function viewOverview(app) {
   // Accounts
   const accBlock = h("section", { class: "card" },
     h("div", { class: "card-head" }, h("h2", { text: "Contas" }), h("a", { class: "link", href: "#/contas", text: "Ver todas" })),
-    activeAccounts(st).length ? h("div", { class: "rows" }, activeAccounts(st).filter(a => F.accountGroup(a) !== "fora").map(a =>
+    activeAccounts(st).length ? h("div", { class: "rows" }, activeAccounts(st).filter(a => F.accountGroup(a) !== "fora" && a.type !== "receber").map(a =>
       h("a", { class: "r-item", href: "#/contas/" + a.id, style: { textDecoration: "none", color: "inherit" } },
         h("span", { class: "ico" + (a.type === "investimento" ? " gold" : a.type === "divida" ? " neg" : "") }, icon(a.type === "investimento" ? "invest" : a.type === "divida" ? "down" : "bank")),
         h("span", { class: "grow desc" }, h("b", { text: a.name }), h("small", { text: (F.ACCOUNT_TYPES[a.type] || {}).label || "" })),

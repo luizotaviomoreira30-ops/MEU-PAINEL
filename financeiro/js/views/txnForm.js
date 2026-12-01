@@ -6,8 +6,10 @@ import { errText } from "../store.js";
 
 const KIND_TABS = [["despesa", "Despesa"], ["receita", "Receita"], ["transferencia", "Transferência"], ["estorno", "Estorno"], ["rendimento", "Rendimento"], ["ajuste", "Ajuste de saldo"]];
 
+// Money lent to someone is not a place to spend from or receive into: it only moves by transfer.
+const spendable = a => a.type !== "receber";
 function whereOptions(st, includeCards) {
-  const groups = [{ group: "Contas", items: activeAccounts(st).map(a => ["a:" + a.id, a.name]) }];
+  const groups = [{ group: "Contas", items: activeAccounts(st).filter(spendable).map(a => ["a:" + a.id, a.name]) }];
   if (includeCards && activeCards(st).length) groups.push({ group: "Cartões de crédito", items: activeCards(st).map(c => ["c:" + c.id, c.name]) });
   return [["", "Escolha…"], ...groups];
 }
@@ -42,7 +44,7 @@ export function openTxnForm(app, existing = null, preset = {}) {
   const values = toValues(t0);
   if (isNew && !existing) {
     values.method = app.recall("method", "");
-    const accs = activeAccounts(st), cards = activeCards(st);
+    const accs = activeAccounts(st).filter(spendable), cards = activeCards(st);
     const valid = w => (w.startsWith("a:") && accs.some(a => a.id === w.slice(2))) || (w.startsWith("c:") && cards.some(c => c.id === w.slice(2)));
     // Only one place to pay from: it comes selected. Several: the last one used.
     if (!values.where) {
@@ -110,7 +112,7 @@ export function openTxnForm(app, existing = null, preset = {}) {
         // where
         { key: "where", label: "Conta ou cartão", type: "select", options: whereOptions(st, true), required: true, show: s => s.kind === "despesa" || s.kind === "estorno" },
         { key: "accountId", label: v.kind === "rendimento" ? "Conta de investimento" : "Conta", type: "select", required: true,
-          options: accountOptions(st), show: s => s.kind === "receita" || s.kind === "rendimento" || s.kind === "ajuste" },
+          options: s => accountOptions(st, a => s.kind === "ajuste" || spendable(a)), show: s => s.kind === "receita" || s.kind === "rendimento" || s.kind === "ajuste" },
         { key: "fromId", label: "Sai de", type: "select", options: accountOptions(st), required: true, show: s => s.kind === "transferencia" },
         { key: "toId", label: "Vai para", type: "select", options: accountOptions(st), required: true, show: s => s.kind === "transferencia",
           hint: "Aplicar em investimento ou pagar empréstimo também é transferência: não conta como despesa." },
@@ -184,8 +186,7 @@ export function openTxnForm(app, existing = null, preset = {}) {
     else if (kind === "transferencia") {
       txn.fromId = s.fromId; txn.toId = s.toId;
       const from = accountById(st, s.fromId), to = accountById(st, s.toId);
-      txn.subtype = to && to.type === "investimento" ? "aplicacao" : from && from.type === "investimento" ? "resgate"
-        : to && to.type === "divida" ? "pagamento_divida" : from && from.type === "divida" ? "emprestimo" : null;
+      txn.subtype = F.transferSubtype(from, to);
       txn.categoryId = null;
     }
     if (kind === "rendimento" && !txn.categoryId) txn.categoryId = "rendimentos";

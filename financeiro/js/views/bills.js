@@ -31,7 +31,7 @@ export function viewBills(app) {
 
   // Cash in current, savings and cash accounts today, then what is left after everything listed here.
   const bal = F.balances(st.accounts, txns, t);
-  const cash = activeAccounts(st).filter(a => F.accountGroup(a) === "ativo" && a.type !== "investimento").reduce((s, a) => s + (bal[a.id] || 0), 0);
+  const cash = activeAccounts(st).filter(F.isCashAccount).reduce((s, a) => s + (bal[a.id] || 0), 0);
   const after = cash + lateT.receive + aheadT.receive - lateT.pay - aheadT.pay;
   const periodLabel = (PERIODS.find(p => p[0] === ui.period) || PERIODS[1])[1].toLowerCase();
 
@@ -50,7 +50,7 @@ export function viewBills(app) {
   const payFrom = () => {
     const r = app.recall("where", "");
     if (r.startsWith("a:") && activeAccounts(st).some(a => a.id === r.slice(2))) return r.slice(2);
-    return (activeAccounts(st).find(a => F.accountGroup(a) === "ativo" && a.type !== "investimento") || {}).id || null;
+    return (activeAccounts(st).find(F.isCashAccount) || {}).id || null;
   };
   const newBill = kind => openTxnForm(app, null, kind === "despesa" ? { kind, status: "previsto", date: t, accountId: payFrom() } : { kind, status: "previsto", date: t });
   const seg = (opts, cur, set, label) => h("div", { class: "seg", role: "group", "aria-label": label },

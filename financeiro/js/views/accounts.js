@@ -2,6 +2,7 @@
 import * as F from "../../../shared/fincore.js";
 import { h, icon, brl, fmtDate, monthLabel, openForm, money, moneyField, toast, today, emptyState, dataTable, plural } from "../ui.js";
 import { live, activeAccounts, whereLabel, categoryName, kindLabel } from "../domain.js";
+import { loansSection, openLendForm, openReceiveForm, lendAccounts } from "./loans.js";
 import { openTxnForm } from "./txnForm.js";
 import { errText } from "../store.js";
 
@@ -21,7 +22,7 @@ export function openAccountForm(app, a = null, preset = {}) {
       { key: "type", label: "Tipo de conta", type: "select", options: Object.entries(F.ACCOUNT_TYPES).map(([k, v]) => [k, v.label]),
         hint: "Investimentos entram no patrimônio; empréstimos entram como dívida; Histórico fica fora do saldo." },
       { key: "opening", label: "Saldo inicial (R$)", type: "money", placeholder: "0,00", show: s => s.type !== "divida",
-        hint: "O saldo do dia em que você começou a usar o painel. O saldo atual é calculado a partir dele." },
+        hint: "O saldo do dia em que você começou a usar o painel (em Valores a receber: quanto a pessoa já te devia). O saldo atual é calculado a partir dele." },
       { key: "openingNeg", label: "Esse saldo inicial é negativo", type: "checkbox", show: s => s.type !== "divida" },
       { key: "openingDebt", label: "Valor devido no início (R$)", type: "money", placeholder: "0,00", show: s => s.type === "divida" },
       { key: "openDate", label: "Data de abertura", type: "date" },
@@ -63,6 +64,7 @@ export function viewAccounts(app, id) {
     ["Empréstimos e financiamentos", accounts.filter(a => a.type === "divida")],
     ["Fora do saldo", accounts.filter(a => a.type === "externo")]
   ];
+  const lent = lendAccounts(st);
   // #/contas?nova=1 (or ?nova=<tipo>) opens the form once; the address is cleaned so the link works every time.
   const nova = app.params().nova;
   if (nova) {
@@ -81,11 +83,14 @@ export function viewAccounts(app, id) {
     h("div", { class: "toolbar" },
       h("button", { class: "btn primary", type: "button", text: "+ Nova conta", onclick: () => openAccountForm(app) }),
       h("button", { class: "btn", type: "button", text: "Transferir", disabled: activeAccounts(st).length < 2, onclick: () => openTxnForm(app, null, { kind: "transferencia" }) }),
-      h("button", { class: "btn", type: "button", text: "Ajustar saldo", disabled: !activeAccounts(st).length, onclick: () => openTxnForm(app, null, { kind: "ajuste" }) })),
-    h("div", { class: "kpis" },
+      h("button", { class: "btn", type: "button", text: "Ajustar saldo", disabled: !activeAccounts(st).length, onclick: () => openTxnForm(app, null, { kind: "ajuste" }) }),
+      h("button", { class: "btn", type: "button", text: "Emprestei dinheiro", disabled: !activeAccounts(st).some(F.isCashAccount), onclick: () => openLendForm(app) })),
+    h("div", { class: "kpis" + (lent.length ? " four" : "") },
       h("div", { class: "kpi hero" }, h("span", { class: "k" }, icon("shield"), "Patrimônio líquido"), h("span", { class: "v", text: brl(nw.net) }), h("span", { class: "d", text: "ativos menos dívidas e cartões" })),
       h("div", { class: "kpi" }, h("span", { class: "k" }, icon("bank"), "Saldo consolidado"), h("span", { class: "v", text: brl(nw.cash) }), h("span", { class: "d", text: "contas, poupança e dinheiro" })),
-      h("div", { class: "kpi" }, h("span", { class: "k" }, icon("down"), "Dívidas"), h("span", { class: "v", text: brl(nw.liabilities) }), h("span", { class: "d", text: "empréstimos " + brl(nw.liabilities - nw.cardsDebt) + " · cartões " + brl(nw.cardsDebt) }))),
+      h("div", { class: "kpi" }, h("span", { class: "k" }, icon("down"), "Dívidas"), h("span", { class: "v", text: brl(nw.liabilities) }), h("span", { class: "d", text: "empréstimos " + brl(nw.liabilities - nw.cardsDebt) + " · cartões " + brl(nw.cardsDebt) })),
+      lent.length ? h("div", { class: "kpi" }, h("span", { class: "k" }, icon("up"), "A receber"), h("span", { class: "v", text: brl(nw.receivable) }), h("span", { class: "d", text: "dinheiro que você emprestou" })) : null),
+    lent.length ? loansSection(app) : null,
     accounts.length ? groups.filter(([, list]) => list.length).map(([title, list]) => h("section", { class: "card" },
       h("div", { class: "card-head" }, h("h2", { text: title }), h("span", { class: "sub", text: plural(list.length, "conta", "contas") })),
       h("div", { class: "acc-grid" }, list.map(accCard))))
@@ -114,7 +119,7 @@ function statement(app, id) {
   const inMonth = mine.filter(t => F.monthOf(F.effectiveDate(t)) === mk).sort((x, y) => (F.effectiveDate(y) + (y.createdAt || 0)).localeCompare(F.effectiveDate(x) + (x.createdAt || 0)));
   let ins = 0, outs = 0;
   for (const t of inMonth) { const e = effect(t); if (e > 0) ins += e; else outs -= e; }
-  const debt = a.type === "divida";
+  const debt = a.type === "divida", lentTo = a.type === "receber";
   const bal = F.accountBalance(a, txns);
   return [
     h("div", { class: "toolbar" },
@@ -123,10 +128,13 @@ function statement(app, id) {
       h("span", { class: "spacer" }),
       h("button", { class: "btn", type: "button", text: "Editar conta", onclick: () => openAccountForm(app, a) }),
       h("button", { class: "btn", type: "button", text: "Ajustar saldo", onclick: () => openTxnForm(app, null, { kind: "ajuste", accountId: a.id }) }),
-      h("button", { class: "btn primary", type: "button", text: "+ Lançamento", onclick: () => openTxnForm(app, null, { where: "a:" + a.id, accountId: a.id, fromId: a.id }) })),
+      lentTo ? [
+        h("button", { class: "btn", type: "button", text: "Emprestei mais", onclick: () => openLendForm(app, a) }),
+        bal > 0 ? h("button", { class: "btn primary", type: "button", text: "Recebi", onclick: () => openReceiveForm(app, a) }) : null]
+        : h("button", { class: "btn primary", type: "button", text: "+ Lançamento", onclick: () => openTxnForm(app, null, { where: "a:" + a.id, accountId: a.id, fromId: a.id }) })),
     h("div", { class: "kpis" },
       h("div", { class: "kpi hero", style: { "--c": a.color } }, h("span", { class: "k" }, icon(debt ? "down" : "bank"), a.name), h("span", { class: "v", text: brl(debt ? -bal : bal) }),
-        h("span", { class: "d", text: debt ? "valor devido hoje" : "saldo atual · inicial " + brl(a.opening) })),
+        h("span", { class: "d", text: debt ? "valor devido hoje" : lentTo ? (bal > 0 ? "falta receber" : "quitado") : "saldo atual · inicial " + brl(a.opening) })),
       h("div", { class: "kpi" }, h("span", { class: "k" }, icon("up"), "Entradas em " + monthLabel(mk, true)), h("span", { class: "v pos", text: brl(ins) })),
       h("div", { class: "kpi" }, h("span", { class: "k" }, icon("down"), "Saídas em " + monthLabel(mk, true)), h("span", { class: "v", text: brl(outs) }))),
     h("section", { class: "card" },

@@ -239,3 +239,42 @@ test("contas a pagar e receber: previstos e faturas em aberto, vencidas marcadas
   assert.deepEqual(tot, { pay: 18000 + 9000 + 40000 + 20000, receive: 300000, payLate: 18000, receiveLate: 0 });
   assert.deepEqual(F.payables(txns, [card], today, { from: "2026-11-18", to: "2026-11-30" }).map(x => x.key), ["t:agua", "t:emp"]);
 });
+
+test("emprestei dinheiro: fica a receber, entra no patrimônio e não no saldo das contas", () => {
+  const accounts = [acc("nu", "corrente", 100000), { id: "joao", type: "receber", opening: 0 }];
+  const lend = txn({ id: "l", kind: "transferencia", fromId: "nu", toId: "joao", amount: 50000, subtype: F.transferSubtype(accounts[0], accounts[1]) });
+  assert.equal(lend.subtype, "emprestimo_concedido");
+  const before = F.netWorth(accounts, [], []), after = F.netWorth(accounts, [], [lend]);
+  assert.equal(after.net, before.net);                 // lending does not change what you own
+  assert.equal(after.cash, 50000);                     // it leaves the account
+  assert.equal(after.receivable, 50000);               // and becomes money to receive
+  assert.equal(F.monthSummary([lend], "2026-11").result, 0);   // not an expense
+  const back = txn({ id: "b", kind: "transferencia", fromId: "joao", toId: "nu", amount: 20000, subtype: F.transferSubtype(accounts[1], accounts[0]) });
+  assert.equal(back.subtype, "recebimento_emprestimo");
+  assert.equal(F.balances(accounts, [lend, back]).joao, 30000);  // 300 still to receive
+  assert.equal(F.monthSummary([lend, back], "2026-11").income, 0);  // not income either
+  const planned = txn({ id: "p", kind: "transferencia", fromId: "joao", toId: "nu", amount: 30000, status: "previsto", date: "2026-12-10", subtype: "recebimento_emprestimo" });
+  const items = F.payables([lend, back, planned], [], "2026-11-18");
+  assert.deepEqual(items.map(x => [x.key, x.type]), [["t:p", "receber"]]);
+});
+
+test("recebi de volta: abate parcelas combinadas em ordem; o que passa do devido é receita", () => {
+  const pending = [{ id: "p2", amount: 25000, date: "2027-01-10" }, { id: "p1", amount: 25000, date: "2026-12-10" }];
+  // partial: 200 of the first 250
+  assert.deepEqual(F.applyReceipt({ amount: 20000, owed: 50000, pending }),
+    { settle: [], reduce: [{ id: "p1", amount: 5000 }], cancel: [], transfer: 20000, extra: 0, remaining: 30000 });
+  // exactly the first installment
+  assert.deepEqual(F.applyReceipt({ amount: 25000, owed: 50000, pending }),
+    { settle: ["p1"], reduce: [], cancel: [], transfer: 0, extra: 0, remaining: 25000 });
+  // everything plus 100 extra: both settled, extra is income, nothing left
+  assert.deepEqual(F.applyReceipt({ amount: 60000, owed: 50000, pending }),
+    { settle: ["p1", "p2"], reduce: [], cancel: [], transfer: 0, extra: 10000, remaining: 0 });
+  // lump sum paying the whole debt when the plan was bigger: open plan is cancelled
+  assert.deepEqual(F.applyReceipt({ amount: 30000, owed: 30000, pending }),
+    { settle: ["p1"], reduce: [], cancel: ["p2"], transfer: 5000, extra: 0, remaining: 0 });
+  // no plan at all
+  assert.deepEqual(F.applyReceipt({ amount: 10000, owed: 30000, pending: [] }),
+    { settle: [], reduce: [], cancel: [], transfer: 10000, extra: 0, remaining: 20000 });
+  // nothing owed: all of it is extra income
+  assert.equal(F.applyReceipt({ amount: 5000, owed: 0 }).extra, 5000);
+});

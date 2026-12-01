@@ -3,7 +3,8 @@ import * as F from "../../shared/fincore.js";
 
 export const METHODS = [["", "—"], ["pix", "Pix"], ["debito", "Débito"], ["credito", "Crédito"], ["dinheiro", "Dinheiro"], ["boleto", "Boleto"], ["transferencia", "Transferência"], ["debito_automatico", "Débito automático"]];
 export const METHOD_LABEL = Object.fromEntries(METHODS.filter(([k]) => k));
-export const SUBTYPE_LABEL = { aplicacao: "Aplicação", resgate: "Resgate", pagamento_divida: "Pagamento de dívida", emprestimo: "Empréstimo recebido" };
+export const SUBTYPE_LABEL = { aplicacao: "Aplicação", resgate: "Resgate", pagamento_divida: "Pagamento de dívida", emprestimo: "Empréstimo recebido",
+  emprestimo_concedido: "Empréstimo concedido", recebimento_emprestimo: "Devolução de empréstimo" };
 
 export const live = st => st.txns.filter(F.isLive);
 export const accountById = (st, id) => st.accounts.find(a => a.id === id);

@@ -67,7 +67,7 @@ Todo valor monetário é gravado em **centavos inteiros**, para não haver erro 
 
 | Coleção | Conteúdo |
 |---|---|
-| `finAccounts` | contas: nome, instituição, tipo (`corrente`, `poupanca`, `dinheiro`, `investimento`, `divida`, `externo`), saldo inicial, data de abertura, cor, status |
+| `finAccounts` | contas: nome, instituição, tipo (`corrente`, `poupanca`, `dinheiro`, `investimento`, `receber`, `divida`, `externo`), saldo inicial, data de abertura, cor, status |
 | `finCards` | cartões: nome, instituição, bandeira, limite, dia de fechamento, dia de vencimento, conta de pagamento, status |
 | `finTxns` | lançamentos (ver tipos abaixo) |
 | `finCategories` | categorias de receita e despesa, personalizáveis, com subcategorias |
@@ -94,6 +94,7 @@ Todo valor monetário é gravado em **centavos inteiros**, para não haver erro 
 - **Fatura:** é identificada pelo mês de **vencimento**. Compra no dia do fechamento ou depois vai para a fatura seguinte.
 - **Investir dinheiro:** aplicação é transferência para uma conta do tipo `investimento`; resgate é transferência de volta (`subtype: resgate`); rendimento é `rendimento`.
 - **Dívidas:** contas do tipo `divida` têm saldo negativo, que é o valor devido. Receber o empréstimo é transferência da dívida para a conta; pagar a parcela é transferência da conta para a dívida.
+- **Dinheiro emprestado a alguém:** cada pessoa é uma conta do tipo `receber` (ativo, fora do "saldo das contas"). Emprestar é transferência da conta para a pessoa (`emprestimo_concedido`); devolução é transferência de volta (`recebimento_emprestimo`), prevista quando há data combinada. `applyReceipt` (fincore) abate o valor recebido nas devoluções previstas em ordem; o que passar do devido vira receita. "Dar como perdido" lança o que falta como despesa.
 - **Patrimônio líquido:** soma dos saldos das contas (dívidas entram negativas) menos a dívida dos cartões. Contas do tipo `externo` ficam fora.
 - **Exclusão:** é lógica (`deleted: true`). O registro continua guardado e a auditoria registra o antes e o depois.
 - **Recorrência:** cada ocorrência tem um id determinístico (`<regra>_<AAAA-MM>`), e a criação só acontece se o documento ainda não existir, o que impede lançamentos duplicados.

@@ -370,3 +370,17 @@ button.r-item { width: 100%; border: 0; border-top: 1px solid var(--line); backg
   .bill .grow { flex-basis: calc(100% - 48px - 110px); }
   .bill .row-actions { flex-basis: 100%; padding-left: 48px; justify-content: flex-start; }
 }
+
+/* Valores a receber */
+.loan-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); min-width: 0; }
+.rows > .loan-row:first-child { border-top: 0; }
+.loan-row .grow { flex: 1; min-width: 0; }
+.loan-row .amt { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.loan-row .amt.muted { color: var(--muted); font-weight: 600; }
+@media (max-width: 640px) {
+  .loan-row { flex-wrap: wrap; }
+  .loan-row .grow { flex-basis: calc(100% - 48px - 110px); }
+  .loan-row .row-actions { flex-basis: 100%; padding-left: 48px; justify-content: flex-start; flex-wrap: wrap; }
+}
+/* Four indicators with a full-width first one: the last one also takes the whole line (no gap) */
+@media (max-width: 480px) { .kpis.four .kpi.hero ~ .kpi:nth-child(4):last-child { grid-column: 1 / -1; } }

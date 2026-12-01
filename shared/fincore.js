@@ -7,6 +7,8 @@ export const ACCOUNT_TYPES = {
   poupanca: { label: "Poupança", group: "ativo" },
   dinheiro: { label: "Dinheiro em espécie", group: "ativo" },
   investimento: { label: "Investimentos", group: "ativo" },
+  // Money lent to someone: it still belongs to you (asset), but it is not in any account yet.
+  receber: { label: "Valores a receber (emprestei)", group: "ativo" },
   divida: { label: "Empréstimo / financiamento", group: "passivo" },
   externo: { label: "Histórico (fora do saldo)", group: "fora" }
 };
@@ -124,6 +126,19 @@ export function balances(accounts, txns, upTo = null) {
   return out;
 }
 export const accountGroup = a => (ACCOUNT_TYPES[a.type] || ACCOUNT_TYPES.corrente).group;
+// Accounts whose balance is money you can spend now (what "Saldo das contas" adds up).
+export const CASH_TYPES = ["corrente", "poupanca", "dinheiro"];
+export const isCashAccount = a => CASH_TYPES.includes(a.type);
+// What a transfer between two of your accounts means, from their types.
+export function transferSubtype(from, to) {
+  if (to && to.type === "investimento") return "aplicacao";
+  if (from && from.type === "investimento") return "resgate";
+  if (to && to.type === "divida") return "pagamento_divida";
+  if (from && from.type === "divida") return "emprestimo";
+  if (to && to.type === "receber") return "emprestimo_concedido";
+  if (from && from.type === "receber") return "recebimento_emprestimo";
+  return null;
+}
 
 /* ---------------- credit cards and invoices ---------------- */
 // An invoice is named by its due month. A purchase on or after the closing day goes to the next one.
@@ -192,7 +207,7 @@ export function payables(txns, cards, today, { from = "0000-01-01", to = "9999-1
   const out = [];
   for (const t of txns) {
     if (!isLive(t) || t.status !== "previsto" || t.cardId) continue;
-    const type = t.kind === "receita" || t.kind === "rendimento" ? "receber"
+    const type = t.kind === "receita" || t.kind === "rendimento" || (t.kind === "transferencia" && t.subtype === "recebimento_emprestimo") ? "receber"
       : t.kind === "despesa" || (t.kind === "transferencia" && t.subtype === "pagamento_divida") ? "pagar" : null;
     if (!type) continue;
     const due = t.dueDate || t.date;
@@ -208,6 +223,28 @@ export function payables(txns, cards, today, { from = "0000-01-01", to = "9999-1
   }
   return out.sort((a, b) => a.due.localeCompare(b.due) || a.type.localeCompare(b.type));
 }
+/* ---------------- money lent to someone ---------------- */
+// How a payment received from someone who owes you is applied. Up to what is owed, it pays the planned
+// repayments in date order (a fully covered one is marked as received, a partly covered one is reduced) and
+// the rest lowers the debt; anything above what was owed is extra income (interest, a tip).
+// When nothing is left to receive, planned repayments still open are cancelled.
+// pending: planned repayments [{ id, amount, date }]. Returns what to change; nothing is written here.
+export function applyReceipt({ amount, owed, pending = [] }) {
+  const principal = Math.max(0, Math.min(amount, Math.max(0, owed)));
+  const settle = [], reduce = [];
+  let left = principal, settled = 0;
+  const open = [...pending].sort((a, b) => a.date.localeCompare(b.date));
+  for (const p of open) {
+    if (left <= 0) break;
+    if (left >= p.amount) { settle.push(p.id); left -= p.amount; settled += p.amount; }
+    else { reduce.push({ id: p.id, amount: p.amount - left }); left = 0; }
+  }
+  const remaining = Math.max(0, owed - principal);
+  let cancel = [];
+  if (remaining === 0) { cancel = open.filter(p => !settle.includes(p.id)).map(p => p.id); reduce.length = 0; }
+  return { settle, reduce, cancel, transfer: principal - settled, extra: amount - principal, remaining };
+}
+
 export function payablesTotals(items) {
   const sum = (type, overdue) => items.filter(x => x.type === type && (overdue == null || x.overdue === overdue)).reduce((s, x) => s + x.amount, 0);
   return { pay: sum("pagar"), receive: sum("receber"), payLate: sum("pagar", true), receiveLate: sum("receber", true) };
@@ -254,13 +291,13 @@ export function monthSummary(txns, mk, { includePlanned = false } = {}) {
 /* ---------------- net worth ---------------- */
 export function netWorth(accounts, cards, txns, upTo = null, otherAssets = []) {
   const bal = balances(accounts.filter(a => accountGroup(a) !== "fora"), txns, upTo);
-  let assets = 0, liabilities = 0, invested = 0, cash = 0;
+  let assets = 0, liabilities = 0, invested = 0, cash = 0, receivable = 0;
   for (const a of accounts) {
     const g = accountGroup(a);
     if (g === "fora" || a.status === "encerrada" && !bal[a.id]) continue;
     const b = bal[a.id] || 0;
     if (g === "passivo") liabilities += -b;
-    else if (b >= 0) { assets += b; if (a.type === "investimento") invested += b; else cash += b; }
+    else if (b >= 0) { assets += b; if (a.type === "investimento") invested += b; else if (a.type === "receber") receivable += b; else cash += b; }
     else liabilities += -b;   // an overdrawn account is money owed
   }
   let cardsDebt = 0;
@@ -268,7 +305,7 @@ export function netWorth(accounts, cards, txns, upTo = null, otherAssets = []) {
   liabilities += cardsDebt;
   const other = otherAssets.reduce((s, x) => s + (Number(x.value) || 0), 0);
   assets += other;
-  return { assets, liabilities, net: assets - liabilities, invested, cash, cardsDebt, otherAssets: other };
+  return { assets, liabilities, net: assets - liabilities, invested, cash, receivable, cardsDebt, otherAssets: other };
 }
 
 /* ---------------- recurring entries ---------------- */
