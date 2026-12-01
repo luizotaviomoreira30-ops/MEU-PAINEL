@@ -11,6 +11,7 @@ Valem para todo trabalho neste repositório. Leia também `docs/ARQUITETURA.md`,
 - Valores sempre em centavos inteiros. Toda regra financeira nova é função pura em `shared/fincore.js`, com teste em `tests/fincore.test.mjs`.
 - Toda gravação do Financeiro passa pelo store (`financeiro/js/store.js`) e leva a entrada em `finAudit` no mesmo lote. Exclusão é lógica (`deleted: true`); nunca apagar documento.
 - Coleção nova: entra em `COLS` do `store.js` (para ir no backup e no tempo real) e na tabela de dados do `docs/ARQUITETURA.md`.
+- Arquivo novo no Financeiro (tela, módulo): acrescentar na lista `OWN` de `financeiro/sw.js`, para funcionar sem internet.
 - As regras do Firestore já cobrem `users/{uid}/**` (e `config/access`, a lista de pessoas liberadas). Se precisar mudar `firestore.rules`, avise o Luiz: ele publica no console do Firebase.
 - Cada pessoa só vê os próprios dados (`users/{uid}`); o acesso é decidido pela lista em `config/access`, que só o dono altera.
 

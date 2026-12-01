@@ -115,3 +115,7 @@ Todo valor monetário é gravado em **centavos inteiros**, para não haver erro 
   - "Gastos na semana" vem de `finTxns`.
 - Saldo e patrimônio vêm do resumo publicado. Gastos anotados no Painel **depois** da última publicação são descontados na tela (sabemos exatamente quais são) até o Financeiro republicar.
 - Sem contas no Financeiro, o Painel continua com a aba Gastos como antes (nada é perdido nem bloqueado).
+
+### Offline e atualização do Meu Financeiro
+`financeiro/sw.js` (service worker, registrado em `main.js`): os arquivos do próprio site são buscados sempre na rede com `no-cache` e guardados como cópia; sem internet, usa a cópia. Versões fixas (SDK do Firebase, bibliotecas do PDF, fontes) ficam guardadas após o primeiro download. Firestore e login nunca passam por ele (têm o próprio modo offline). Nos testes com emulador ele fica desligado, exceto com `?sw=1` (suíte `offline`). Ao criar uma tela nova, acrescente o arquivo na lista `OWN` do `sw.js`.
+

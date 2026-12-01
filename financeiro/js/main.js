@@ -151,6 +151,16 @@ function authErrText(e) {
   return "Não foi possível entrar. Tente de novo.";
 }
 
+// Offline copy of the app and always the newest version when online (sw.js). Test runs against the
+// emulators leave it off unless they ask for it, so the test browser keeps full control of the network.
+function registerOffline() {
+  if (!("serviceWorker" in navigator)) return;
+  const q = new URLSearchParams(location.search);
+  if (q.has("emulador") && !q.has("sw")) return;
+  navigator.serviceWorker.register("sw.js").catch(e => console.warn("modo offline indisponível", e));
+}
+registerOffline();
+
 async function boot() {
   if (!window.firebase || !firebase.initializeApp) { showLogin("Não foi possível carregar o Meu Financeiro.", { err: "Verifique sua conexão e recarregue a página.", canLogin: false }); return; }
   firebase.initializeApp(FIREBASE_CONFIG);
