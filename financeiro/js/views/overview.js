@@ -1,9 +1,10 @@
 // Dashboard: where the money is, how the month is going and what is coming.
 import * as F from "../../../shared/fincore.js";
-import { h, icon, brl, signed, monthLabel, fmtDay, today, addDaysIso, emptyState, plural } from "../ui.js";
+import { h, icon, brl, signed, monthLabel, fmtDay, today, addDaysIso, emptyState, plural, toast } from "../ui.js";
 import { groupedBars, lineChart, donut, PALETTE } from "../charts.js";
 import { live, monthSeries, netWorthAt, endOfMonth, activeAccounts, activeCards, categoryName, budgetRows, alerts, whereLabel } from "../domain.js";
 import { openTxnForm } from "./txnForm.js";
+import { downloadBackup, backupAge } from "./settings.js";
 
 export function viewOverview(app) {
   const st = app.store.state, t = today(), mk = app.ui.month;
@@ -136,7 +137,17 @@ export function viewOverview(app) {
       h("div", { class: "cat-lines" }, inv.map((a, i) => h("div", { class: "cat-line" }, h("i", { class: "dot", style: { background: PALETTE[i % 6] } }), h("span", { text: a.name }),
         h("span", { class: "amt" }, brl(bal[a.id]), h("small", { text: Math.round(bal[a.id] / nw.invested * 100) + "%" }))))))) : null;
 
-  return [header, kpis,
+  // Backup reminder: only once there is something to lose.
+  const age = backupAge(app);
+  const backupNote = txns.length && (age == null || age > 30) ? h("div", { class: "alert warn", id: "backup-note" }, icon("shield"),
+    h("span", { class: "grow", text: age == null ? "Você ainda não fez backup dos seus dados neste aparelho." : "Seu último backup foi há " + age + " dias." }),
+    h("button", { class: "btn small", type: "button", text: "Fazer backup agora", onclick: async e => {
+      e.currentTarget.disabled = true;
+      try { await downloadBackup(app); } catch { toast("Não foi possível gerar o backup. Tente de novo.", "err"); }
+      app.render();
+    } })) : null;
+
+  return [header, backupNote, kpis,
     h("div", { class: "grid2 eq" }, flow, worth),
     h("div", { class: "cols-wide" }, byCat, alertBlock),
     h("div", { class: "grid3" }, accBlock, upcomingBlock, invBlock || budgetBlock),

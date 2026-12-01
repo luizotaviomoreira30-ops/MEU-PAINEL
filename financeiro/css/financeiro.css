@@ -408,3 +408,5 @@ button.r-item { width: 100%; border: 0; border-top: 1px solid var(--line); backg
   .tb-table th.name, .tb-table td.name { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 150px; max-width: 46vw; white-space: normal; box-shadow: 1px 0 0 var(--line); }
   .tb-table tr.tb-group td.name { background: var(--surface-2); }
 }
+.alert .grow { flex: 1; min-width: 0; align-self: center; }
+#backup-note { align-items: center; flex-wrap: wrap; }

@@ -21,6 +21,7 @@ Estado real de cada parte. "Feito" = implementado, testado e publicado. Nada aqu
 - [x] Emprestei dinheiro: valor a receber por pessoa, devoluções combinadas, "Recebi" abate sozinho (o que passar vira receita), "Dar como perdido"
 - [x] Relatórios com exportação CSV, Excel e PDF
 - [x] Abre sem internet e sempre carrega a versão nova quando há internet (service worker `financeiro/sw.js`)
+- [x] Backup: "Último backup há X dias" em Configurações e aviso na Visão geral depois de 30 dias; nome exibido editável (guardados no aparelho)
 - [x] Novo lançamento mais rápido: conta e categoria lembradas, "Mais detalhes", abas em uma linha, Enter salva, "Salvar e lançar outro"
 - [x] Configurações: categorias, integração com o Painel, importação dos gastos do Painel, backup, histórico de alterações
 

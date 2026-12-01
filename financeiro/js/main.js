@@ -68,6 +68,8 @@ const app = {
       h("button", { type: "button", class: "icon-btn sm", "aria-label": "Próximo mês", onclick: () => move(1), style: { transform: "scaleX(-1)" } }, icon("back")),
       mk !== today().slice(0, 7) ? h("button", { type: "button", class: "btn small", text: "Hoje", onclick: () => { app.ui.month = today().slice(0, 7); render(); } }) : null);
   },
+  // The name chosen in Configurações, or the Google account name.
+  setUserName() { app.userName = app.recall("displayName", "") || app.googleName || ""; const el = $("#me-name"); if (el) el.textContent = app.userName; },
   publishSummary(force) { if (app.store) app.store.scheduleShare(buildSummary, force); }
 };
 
@@ -202,8 +204,8 @@ async function boot() {
       return;
     }
     document.body.dataset.auth = "in";
-    app.userName = user.displayName || user.email || "";
-    $("#me-name").textContent = app.userName;
+    app.googleName = user.displayName || user.email || "";
+    app.setUserName();
     if (app.store) return;
     let firstLoad = true;
     app.store = createStore(fdb, user.uid, {

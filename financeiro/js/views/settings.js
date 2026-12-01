@@ -79,6 +79,23 @@ export async function importFromPainel(app) {
   return txns.length;
 }
 
+// Backup: downloads everything as .json and remembers on this device when it was done.
+export async function downloadBackup(app) {
+  const data = await app.store.backup();
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const a = h("a", { href: url, download: "financeiro-backup-" + today() + ".json" }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  app.remember("lastBackup", today());
+  toast("Backup baixado");
+}
+// Days since the last backup made on this device, or null if none.
+export function backupAge(app) {
+  const last = app.recall("lastBackup", "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(last)) return null;
+  return Math.max(0, Math.round((Date.parse(today()) - Date.parse(last)) / 86400000));
+}
+export const backupAgeText = days => days == null ? "Nenhum backup feito neste aparelho ainda." : "Último backup: " + (days === 0 ? "hoje" : days === 1 ? "ontem" : "há " + days + " dias") + ".";
+
 export function viewSettings(app) {
   const st = app.store.state;
   const share = st.settings.share || {};
@@ -105,7 +122,20 @@ export function viewSettings(app) {
       a.after && Number.isInteger(a.after.amount) ? h("span", { class: "amt", text: brl(a.after.amount) }) : null)) : [h("p", { class: "hint", text: "Nenhum registro ainda." })]));
   }).catch(() => audit.replaceChildren(h("p", { class: "hint", text: "Não foi possível carregar a auditoria." })));
 
+  // Name shown in the menu and on the PDFs (this device only; empty = the Google account name).
+  const nameIn = h("input", { class: "field grow", id: "set-name", maxlength: 60, autocomplete: "name", "aria-label": "Seu nome", placeholder: app.googleName || "Seu nome" });
+  nameIn.value = app.recall("displayName", "") || app.userName || "";
+  const saveName = v => { app.remember("displayName", v); app.setUserName(); toast(v ? "Nome atualizado" : "Voltou para o nome da conta Google"); app.render(); };
+  const nameCard = h("section", { class: "card" },
+    h("div", { class: "card-head" }, h("h2", { text: "Seu nome" })),
+    h("p", { class: "hint", text: "Aparece no menu e no PDF do balancete. Fica guardado neste aparelho." }),
+    h("form", { class: "toolbar", onsubmit: e => { e.preventDefault(); saveName(nameIn.value.trim()); } },
+      nameIn,
+      h("button", { class: "btn primary", type: "submit", text: "Salvar" }),
+      app.recall("displayName", "") ? h("button", { class: "btn", type: "button", text: "Usar o nome da conta Google", onclick: () => saveName("") }) : null));
+
   return [
+    nameCard,
     h("section", { class: "card" },
       h("div", { class: "card-head" }, h("h2", { text: "Integração com o Meu Painel" }),
         h("span", { class: "chip " + (share.enabled ? "pos" : ""), text: share.enabled ? "Compartilhando" : "Desativada" })),
@@ -138,16 +168,13 @@ export function viewSettings(app) {
       h("section", { class: "card" },
         h("div", { class: "card-head" }, h("h2", { text: "Backup" })),
         h("p", { class: "hint", text: "Baixa um arquivo .json com contas, cartões, lançamentos, categorias, orçamentos, recorrências e a trilha de auditoria." }),
-        h("button", { class: "btn", type: "button", style: { justifySelf: "start" }, text: "Baixar backup", onclick: async e => {
-          const b = e.currentTarget; b.disabled = true;
-          try {
-            const data = await app.store.backup();
-            const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-            const a = h("a", { href: url, download: "financeiro-backup-" + today() + ".json" }); document.body.append(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 10000); toast("Backup baixado");
-          } catch (err) { toast(errText(err), "err"); }
-          b.disabled = false;
-        } })),
+        h("div", { class: "toolbar" },
+          h("button", { class: "btn", type: "button", id: "backup-btn", text: "Baixar backup", onclick: async e => {
+            const b = e.currentTarget; b.disabled = true;
+            try { await downloadBackup(app); app.render(); } catch (err) { toast(errText(err), "err"); }
+            b.disabled = false;
+          } }),
+          h("span", { class: "hint", id: "backup-age", text: backupAgeText(backupAge(app)) + " Guarde o arquivo no seu Drive." }))),
       h("section", { class: "card" },
         h("div", { class: "card-head" }, h("h2", { text: "Trilha de auditoria" }), h("span", { class: "sub", text: "últimas 40 alterações" })),
         audit))
