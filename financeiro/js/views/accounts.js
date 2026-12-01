@@ -82,7 +82,12 @@ export function viewAccounts(app, id) {
   return [
     h("div", { class: "toolbar" },
       h("button", { class: "btn primary", type: "button", text: "+ Nova conta", onclick: () => openAccountForm(app) }),
-      h("button", { class: "btn", type: "button", text: "Transferir", disabled: activeAccounts(st).length < 2, onclick: () => openTxnForm(app, null, { kind: "transferencia" }) }),
+      activeAccounts(st).length < 2
+        // A disabled button shows no tooltip on phones: the reason is written next to it.
+        ? h("span", { class: "btn-why", title: "Cadastre uma segunda conta para transferir" },
+            h("button", { class: "btn", type: "button", text: "Transferir", disabled: true, "aria-describedby": "why-transfer" }),
+            h("small", { id: "why-transfer", class: "hint", text: "Cadastre uma segunda conta para transferir" }))
+        : h("button", { class: "btn", type: "button", text: "Transferir", onclick: () => openTxnForm(app, null, { kind: "transferencia" }) }),
       h("button", { class: "btn", type: "button", text: "Ajustar saldo", disabled: !activeAccounts(st).length, onclick: () => openTxnForm(app, null, { kind: "ajuste" }) }),
       h("button", { class: "btn", type: "button", text: "Emprestei dinheiro", disabled: !activeAccounts(st).some(F.isCashAccount), onclick: () => openLendForm(app) })),
     h("div", { class: "kpis" + (lent.length ? " four" : "") },
@@ -94,8 +99,7 @@ export function viewAccounts(app, id) {
     accounts.length ? groups.filter(([, list]) => list.length).map(([title, list]) => h("section", { class: "card" },
       h("div", { class: "card-head" }, h("h2", { text: title }), h("span", { class: "sub", text: plural(list.length, "conta", "contas") })),
       h("div", { class: "acc-grid" }, list.map(accCard))))
-      : h("section", { class: "card" }, emptyState("Cadastre suas contas: Nubank, Santander, Mercado Pago, dinheiro em espécie. Informe o saldo de hoje e o painel calcula o resto.", "+ Nova conta", () => openAccountForm(app))),
-    h("p", { class: "hint", text: "Importação de extratos OFX/CSV e conciliação: próxima etapa (veja o roadmap)." })
+      : h("section", { class: "card" }, emptyState("Cadastre suas contas: Nubank, Santander, Mercado Pago, dinheiro em espécie. Informe o saldo de hoje e o painel calcula o resto.", "+ Nova conta", () => openAccountForm(app)))
   ];
 }
 

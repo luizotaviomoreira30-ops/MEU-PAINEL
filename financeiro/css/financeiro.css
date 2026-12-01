@@ -384,3 +384,6 @@ button.r-item { width: 100%; border: 0; border-top: 1px solid var(--line); backg
 }
 /* Four indicators with a full-width first one: the last one also takes the whole line (no gap) */
 @media (max-width: 480px) { .kpis.four .kpi.hero ~ .kpi:nth-child(4):last-child { grid-column: 1 / -1; } }
+/* A disabled button with its reason written beside it */
+.btn-why { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn-why .hint { font-size: 12.5px; }

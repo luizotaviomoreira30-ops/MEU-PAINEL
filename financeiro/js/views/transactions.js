@@ -46,9 +46,7 @@ export function viewTransactions(app) {
   const set = (k, v) => { ui[k] = v; ui.page = 0; app.render(); };
   const toolbar = h("div", { class: "toolbar" },
     ui.allMonths ? h("button", { class: "btn", type: "button", text: "Mostrar por mês", onclick: () => set("allMonths", false) }) : app.monthNav(),
-    !ui.allMonths ? h("button", { class: "btn small", type: "button", text: "Todos os meses", onclick: () => set("allMonths", true) }) : null,
-    h("span", { class: "spacer" }),
-    h("button", { class: "btn primary", type: "button", text: "+ Lançamento", onclick: () => openTxnForm(app) }));
+    !ui.allMonths ? h("button", { class: "btn small", type: "button", text: "Todos os meses", onclick: () => set("allMonths", true) }) : null);
   const search = h("input", { class: "field grow", type: "search", id: "txn-search", placeholder: "Buscar por descrição, categoria, conta, etiqueta…", "aria-label": "Buscar lançamentos",
     oninput: e => { ui.query = e.target.value; ui.page = 0; app.render(); } });
   search.value = ui.query;

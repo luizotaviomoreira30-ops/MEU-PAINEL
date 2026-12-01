@@ -80,7 +80,7 @@ suite('basico', async ({ ok, ctx, page, login, dbOf }) => {
   const acc = (await db('return (await db.collection(B+"finAccounts").get()).docs.map(d=>({id:d.id,...d.data()}))'))[0];
   ok('Financeiro: conta com saldo inicial em centavos', acc && acc.opening === 100000);
   await f.goto(FIN + '#/lancamentos'); await wait(500);
-  await f.click('.toolbar button:text("+ Lançamento")'); await wait(300);
+  await f.click('#new-txn'); await wait(300);
   await f.fill('#f-desc', 'Mercado'); await f.fill('#f-amount', '50'); await f.fill('#f-date', T);
   await f.selectOption('#f-where', 'a:' + acc.id); await f.selectOption('#f-categoryId', 'alimentacao');
   await f.click('.modal button[type=submit]'); await wait(1000);

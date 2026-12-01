@@ -48,12 +48,15 @@ export function viewBudget(app) {
   const total = F.budgetStatus(planned, used);
 
   // Comparison: last 6 months, limits vs spent in the categories that have a limit.
-  const series = monthSeries(st, mk, 6).map(s => {
+  // Months before the first entry or budget say nothing: the comparison starts there.
+  const firstMk = [...live(st).map(t => F.monthOf(t.date)), ...Object.keys(st.budgets).filter(k => /^\d{4}-\d{2}$/.test(k))].sort()[0] || null;
+  const series = monthSeries(st, mk, 6).filter(s => firstMk && s.month >= firstMk).map(s => {
     const lim = budgetFor(st, s.month).limits;
     const p = Object.values(lim).reduce((a, b) => a + b, 0);
     const u = Object.keys(lim).reduce((a, k) => a + Math.max(0, s.byCategory[k] || 0), 0);
     return { month: s.month, planned: p, used: u };
   });
+  const dash = "—";
 
   return [
     h("div", { class: "toolbar" }, app.monthNav(), h("span", { class: "spacer" }),
@@ -76,12 +79,13 @@ export function viewBudget(app) {
         : emptyState("Defina quanto quer gastar por categoria (ex.: Alimentação R$ 700, Transporte R$ 300).", "Definir limites", () => editLimits(app, mk))),
     h("section", { class: "card" },
       h("div", { class: "card-head" }, h("h2", { text: "Comparativo dos últimos meses" }), h("span", { class: "sub", text: "planejado × gasto nas categorias com limite" })),
-      h("div", { class: "table-wrap" }, h("table", { class: "t" },
+      series.length ? h("div", { class: "table-wrap" }, h("table", { class: "t" },
         h("thead", {}, h("tr", {}, ["Mês", "Planejado", "Gasto", "Diferença", "%"].map((l, i) => h("th", { class: i ? "r" : null, text: l })))),
         h("tbody", {}, series.map(s => {
           const st2 = F.budgetStatus(s.planned, s.used);
-          return h("tr", {}, h("td", { text: monthLabel(s.month) }), h("td", { class: "r amt", text: s.planned ? brl(s.planned) : "—" }), h("td", { class: "r amt", text: brl(s.used) }),
-            h("td", { class: "r amt " + (st2.remaining < 0 ? "neg" : "pos"), text: s.planned ? brl(st2.remaining) : "—" }), h("td", { class: "r", text: s.planned ? st2.pct + "%" : "—" }));
-        })))))
+          return h("tr", {}, h("td", { text: monthLabel(s.month) }), h("td", { class: "r amt", text: s.planned ? brl(s.planned) : dash }), h("td", { class: "r amt", text: s.used ? brl(s.used) : dash }),
+            h("td", { class: "r amt " + (s.planned ? (st2.remaining < 0 ? "neg" : "pos") : ""), text: s.planned ? brl(st2.remaining) : dash }), h("td", { class: "r", text: s.planned ? st2.pct + "%" : dash }));
+        }))))
+        : h("p", { class: "hint", text: "O comparativo aparece a partir do mês do primeiro lançamento ou orçamento." }))
   ];
 }
