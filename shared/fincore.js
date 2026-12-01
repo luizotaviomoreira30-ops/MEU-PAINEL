@@ -509,3 +509,227 @@ export function ledgerOf(tb, key) {
     .map(e => { bal += e.debit - e.credit; return { date: e.date, txn: e.txn, debit: e.debit, credit: e.credit, balance: bal }; });
   return { prev: line ? line.prev : 0, rows, cur: bal };
 }
+
+/* ---------------- bank statements: OFX and CSV ---------------- */
+// Everything here only reads files and suggests; nothing is saved until the person confirms the preview.
+// A statement line: { ref, date, amount, memo } with amount in cents, positive = money in (or a card credit).
+const sNorm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+export function hashText(s) {
+  let h = 0x811c9dc5;
+  for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(36);
+}
+const unEntity = s => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+const ofxTag = (block, tag) => { const m = block.match(new RegExp("<" + tag + ">([^<\\r\\n]*)", "i")); return m ? unEntity(m[1].trim()) : ""; };
+const ofxDate = v => /^\d{8}/.test(v) ? v.slice(0, 4) + "-" + v.slice(4, 6) + "-" + v.slice(6, 8) : "";
+const textCents = s => { const n = parseFloat(String(s).replace(/\s/g, "").replace(",", ".")); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
+// Same date, value and text in the same file get a sequence number, so their ids stay different and stable.
+function withSeq(lines) {
+  const seen = {};
+  return lines.map(l => { const k = l.date + "|" + l.amount + "|" + sNorm(l.memo); seen[k] = (seen[k] || 0) + 1; return { ...l, seq: seen[k] }; });
+}
+// OFX 1.x (SGML, as Brazilian banks export it, with or without closing tags) and OFX 2 (XML).
+export function parseOFX(text) {
+  const t = String(text || "");
+  if (!/<OFX>/i.test(t)) throw new Error("Arquivo não parece ser OFX.");
+  const card = /<CCSTMTRS>/i.test(t);
+  const blocks = [...t.matchAll(/<STMTTRN>([\s\S]*?)(?=<\/STMTTRN>|<STMTTRN>|<\/BANKTRANLIST>)/gi)].map(m => m[1]);
+  const lines = blocks.map(b => ({ ref: ofxTag(b, "FITID"), date: ofxDate(ofxTag(b, "DTPOSTED")), amount: textCents(ofxTag(b, "TRNAMT")),
+    memo: ofxTag(b, "MEMO") || ofxTag(b, "NAME"), type: ofxTag(b, "TRNTYPE") })).filter(l => l.date && Number.isFinite(l.amount) && l.amount !== 0);
+  const ledger = (t.match(/<LEDGERBAL>([\s\S]*?)(?=<\/LEDGERBAL>|<AVAILBAL>|<\/STMTRS>|<\/CCSTMTRS>)/i) || [])[1] || "";
+  const bal = ledger ? { amount: textCents(ofxTag(ledger, "BALAMT")), date: ofxDate(ofxTag(ledger, "DTASOF")) } : null;
+  return { format: "ofx", card, bank: ofxTag(t, "ORG"), start: ofxDate(ofxTag(t, "DTSTART")), end: ofxDate(ofxTag(t, "DTEND")),
+    balance: bal && Number.isFinite(bal.amount) && bal.date ? bal : null, lines: withSeq(lines) };
+}
+
+// CSV with , ; or tab, quotes allowed.
+export function parseCSV(text) {
+  const src = String(text || "").replace(/^﻿/, "");
+  const first = src.split(/\r?\n/).find(l => l.trim()) || "";
+  const delim = [";", "\t", ","].map(d => [d, first.split(d).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (q) { if (c === '"') { if (src[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; continue; }
+    if (c === '"') q = true;
+    else if (c === delim) { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && src[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.map(r => r.map(x => x.trim())).filter(r => r.some(Boolean));
+}
+// "1.234,56", "-12.34", "R$ 10,00", "(10,00)" -> cents
+export function parseMoneyText(s) {
+  let v = String(s || "").replace(/R\$|\s/g, "");
+  const neg = /^\(.*\)$/.test(v) || /^-/.test(v) || /-$/.test(v);
+  v = v.replace(/[()\-+]/g, "");
+  if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, "").replace(",", ".");
+  else v = v.replace(/,/g, "");
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? Math.round(n * 100) * (neg ? -1 : 1) : NaN;
+}
+export function parseDateText(s) {
+  const v = String(s || "").trim();
+  let m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[1] + "-" + m[2] + "-" + m[3];
+  m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if (m) { const y = m[3].length === 2 ? "20" + m[3] : m[3]; return y + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0"); }
+  return "";
+}
+// Known layouts: Nubank account (Data, Valor, Identificador, Descrição) and Nubank card (date, title, amount;
+// a positive amount is a purchase). Others are mapped by hand: { header, date, amount, desc, ref?, outIsPositive }.
+export const CSV_PRESETS = {
+  nubank_conta: { label: "Nubank (conta)", test: h => h.map(sNorm).join(",") === "data,valor,identificador,descricao", header: true, date: 0, amount: 1, ref: 2, desc: 3, outIsPositive: false },
+  nubank_cartao: { label: "Nubank (cartão)", test: h => ["date", "title", "amount"].every(x => h.map(sNorm).includes(x)),
+    header: true, cols: { date: "date", desc: "title", amount: "amount" }, outIsPositive: true }
+};
+export function detectCsvPreset(rows) {
+  const h = rows[0] || [];
+  for (const [k, p] of Object.entries(CSV_PRESETS)) if (p.test(h)) {
+    const map = { ...p };
+    if (p.cols) for (const [field, name] of Object.entries(p.cols)) map[field] = h.map(sNorm).indexOf(name);
+    return { key: k, map };
+  }
+  return null;
+}
+export function csvLines(rows, map) {
+  const body = map.header ? rows.slice(1) : rows;
+  const lines = body.map(r => {
+    const amount = parseMoneyText(r[map.amount]);
+    return { ref: map.ref != null && map.ref >= 0 ? (r[map.ref] || "") : "", date: parseDateText(r[map.date]),
+      amount: Number.isFinite(amount) ? (map.outIsPositive ? -amount : amount) : NaN, memo: String(r[map.desc] || "").trim() };
+  }).filter(l => l.date && Number.isFinite(l.amount) && l.amount !== 0);
+  return withSeq(lines);
+}
+
+// "Transferência enviada pelo Pix - FULANO DE TAL - •••.123.456-•• - BANCO X (0001) Agência…" -> name and bank
+const titleCase = s => /[a-z]/.test(s) ? s : s.toLowerCase().replace(/(^|[\s.(/-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+const tidyName = s => titleCase(String(s || "").replace(/\s*\([^)]*\)\s*$/, "").trim());
+export function counterparty(memo) {
+  const parts = String(memo || "").split(" - ").map(x => x.trim());
+  if (parts.length < 2 || !/^transfer[eê]ncia|^pix/i.test(parts[0])) return null;
+  const bankPart = parts.slice(2).find(p => /\(\d{3,4}\)|banco|bco|pagamento|caixa|ltda|s\.a\.|\bip\b/i.test(p) && !/[•*]/.test(p)) || "";
+  const bank = titleCase(bankPart.replace(/\(\d+\).*$/, "").replace(/\b(ip|ltda\.?|s\.?a\.?|instituicao de pagamento)\b/gi, "").replace(/[.\s-]+$/, "").replace(/\s{2,}/g, " ").trim());
+  return { name: tidyName(parts[1]), bank };
+}
+export function cleanStatementDesc(memo) {
+  const s = String(memo || "").replace(/\s+/g, " ").trim();
+  const cp = counterparty(s);
+  if (cp) {
+    const head = sNorm(s.split(" - ")[0]);
+    if (/enviad/.test(head)) return (/pix/.test(head) ? "Pix para " : "Transferência para ") + cp.name;
+    if (/recebid/.test(head)) return (/pix/.test(head) ? "Pix de " : "Transferência de ") + cp.name;
+  }
+  let m;
+  if ((m = s.match(/^Compra no d[eé]bito(?: via NuPay)? - (.+)$/i))) return titleCase(m[1]);
+  if ((m = s.match(/^Pagamento de boleto efetuado - (.+)$/i))) return "Boleto " + titleCase(m[1]);
+  return s.length > 90 ? s.slice(0, 89) + "…" : s;
+}
+// Words in the description that point to a category (first match wins).
+const KEYWORDS = [
+  [/mercado|supermerc|atacad|hortifrut|acougue|padaria|panific|ifood|restaur|lanchon|pizz|burger|cafe |cafeteria|doceria/, "alimentacao"],
+  [/uber|99 ?app|99pop|posto|combust|gasolina|estaciona|pedagio|onibus|metro|sem parar/, "transporte"],
+  [/farmac|drogaria|droga|hospital|clinica|laborat|odonto|dentista/, "saude"],
+  [/netflix|spotify|youtube|prime video|disney|hbo|max |deezer|icloud|google one|chatgpt|openai|claude/, "assinaturas"],
+  [/escola|faculdade|curso|udemy|alura|livraria/, "educacao"],
+  [/aluguel|condominio|iptu/, "moradia"],
+  [/energia|cemig|enel|copel|sabesp|copasa|agua|internet|vivo|claro|tim |oi /, "contas_casa"],
+  [/cinema|ingresso|show|bar |cervej/, "lazer"],
+  [/shopee|mercado livre|mercadolivre|amazon|magalu|americanas|shein|aliexpress/, "compras"],
+  [/salario|folha|pagamento de salario/, "salario"]
+];
+// What a statement line probably is. ctx: { targetType: "conta" | "cartao", ownNames, accounts, cards, categories, txns }
+export function suggestImport(line, ctx) {
+  const memo = line.memo || "", n = sNorm(memo), desc = cleanStatementDesc(memo);
+  const live = (ctx.accounts || []).filter(a => !a.deleted && a.status !== "encerrada");
+  const cats = (ctx.categories || []).filter(c => !c.deleted && !c.archived);
+  const catOk = (id, kind) => cats.some(c => c.id === id && c.kind === kind) ? id : null;
+  const fromHistory = kind => {
+    const key = sNorm(desc);
+    const t = (ctx.txns || []).filter(x => isLive(x) && x.categoryId && sNorm(x.desc) === key).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+    return t && catOk(t.categoryId, kind) ? t.categoryId : null;
+  };
+  const byWords = kind => { for (const [re, id] of KEYWORDS) if (re.test(" " + n + " ")) { const ok = catOk(id, kind); if (ok) return ok; } return null; };
+  const category = kind => fromHistory(kind) || byWords(kind) || catOk(kind === "despesa" ? "outros" : "outras_receitas", kind);
+  if (ctx.targetType === "cartao") {
+    if (line.amount < 0) return { kind: "despesa", categoryId: category("despesa"), desc };
+    if (/pagamento|pgto/.test(n)) return { kind: "ignorar", desc, why: "O pagamento da fatura entra pelo extrato da conta." };
+    return { kind: "estorno", categoryId: category("despesa"), desc };
+  }
+  const one = list => list.length === 1 ? list[0].id : null;
+  if (line.amount < 0 && /pagamento de fatura|pagamento fatura|pgto fatura/.test(n)) return { kind: "pagamento_fatura", counterpartId: one((ctx.cards || []).filter(c => !c.deleted && c.status !== "cancelado")), desc: "Pagamento de fatura" };
+  const invest = live.filter(a => a.type === "investimento");
+  if (line.amount < 0 && /aplicac/.test(n)) return { kind: "transferencia", counterpartId: one(invest), newAccount: { name: ((desc.replace(/^aplica[cç][aã]o\s*/i, "") || "Investimento") + " " + (ctx.targetName || "")).trim(), type: "investimento" }, desc };
+  if (line.amount > 0 && /resgate/.test(n)) return { kind: "transferencia", counterpartId: one(invest), newAccount: { name: ((desc.replace(/^resgate\s*/i, "") || "Investimento") + " " + (ctx.targetName || "")).trim(), type: "investimento" }, desc };
+  if (line.amount > 0 && /rendimento/.test(n)) return { kind: "rendimento", categoryId: catOk("rendimentos", "receita"), desc };
+  // Money between two accounts of the same person is a transfer, not income or expense.
+  const cp = counterparty(memo);
+  if (cp && (ctx.ownNames || []).some(own => { const o = sNorm(own).split(" ").filter(w => w.length > 2); const c = new Set(sNorm(cp.name).split(" ")); return o.length >= 2 && o.every(w => c.has(w)); })) {
+    const bank = sNorm(cp.bank).split(" ")[0] || "";
+    const same = live.filter(a => isCashAccount(a) && a.id !== ctx.targetId && bank && sNorm(a.name + " " + (a.institution || "")).includes(bank));
+    return { kind: "transferencia", counterpartId: one(same), newAccount: cp.bank ? { name: cp.bank, type: "corrente" } : null, desc: (line.amount < 0 ? "Para " : "De ") + (cp.bank || "outra conta sua"), own: true };
+  }
+  if (line.amount < 0) return { kind: "despesa", categoryId: category("despesa"), desc };
+  return { kind: "receita", categoryId: category("receita"), desc };
+}
+
+// Fixed id: importing the same file again never duplicates.
+export const importId = (targetKey, line) => "imp_" + String(targetKey).replace(/[^A-Za-z0-9]/g, "") + "_" +
+  (line.ref ? String(line.ref).replace(/[^A-Za-z0-9-]/g, "").slice(0, 64) : hashText(line.date + "|" + line.amount + "|" + sNorm(line.memo) + "|" + (line.seq || 1)));
+// What a transaction does to the chosen account or card, as if it were already paid.
+function effectOn(t, target) {
+  const done = t.status === "efetivado" ? t : { ...t, status: "efetivado" };
+  if (target.cardId) return -cardEffect(done, target.cardId);
+  return accountEffects(done).filter(([id]) => id === target.accountId).reduce((s, [, d]) => s + d, 0);
+}
+const dayDiff = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 86400000;
+// "importado" (same id), "existe" (same date, value and description already there), "previsto" (a planned entry of the
+// same value within 3 days: it can be marked as paid instead of creating another one) or "novo".
+export function importStatus(line, { id, txns, target, desc }) {
+  const live = txns.filter(isLive);
+  if (live.some(t => t.id === id)) return { status: "importado" };
+  const mine = live.filter(t => effectOn(t, target) === line.amount);
+  // A planned entry an earlier import marked as paid carries the line's bank id.
+  if (line.ref && mine.some(t => t.importedFrom && t.importedFrom.app === "extrato" && t.importedFrom.ref === line.ref)) return { status: "importado" };
+  const d = sNorm(desc), m = sNorm(line.memo);
+  if (mine.some(t => t.status === "efetivado" && effectiveDate(t) === line.date && (sNorm(t.desc) === d || sNorm(t.desc) === m || sNorm(t.notes) === m))) return { status: "existe" };
+  const planned = mine.filter(t => t.status === "previsto" && dayDiff(t.dueDate || t.date, line.date) <= 3)
+    .sort((a, b) => dayDiff(a.dueDate || a.date, line.date) - dayDiff(b.dueDate || b.date, line.date))[0];
+  if (planned) return { status: "previsto", matchId: planned.id };
+  return { status: "novo" };
+}
+// The invoice a payment made on this day pays: the last closed one (paid up to 5 days after its due date).
+export function invoicePaidOn(dateIso, card) {
+  const open = invoiceFor(dateIso, card.closingDay, card.dueDay), prev = addMonths(open, -1);
+  const { due } = invoiceDates(prev, card.closingDay, card.dueDay);
+  return dateIso <= addDaysIso(due, 5) ? prev : open;
+}
+const addDaysIso = (iso, n) => { const d = new Date(Date.parse(iso + "T12:00:00Z") + n * 86400000); return d.toISOString().slice(0, 10); };
+// The transaction to save for a confirmed line. choice: { kind, categoryId, counterpartId, desc }.
+export function importTxn({ line, choice, target, accounts = [], cards = [], meta }) {
+  const accById = Object.fromEntries(accounts.map(a => [a.id, a]));
+  const base = { desc: choice.desc || cleanStatementDesc(line.memo), date: line.date, status: "efetivado", categoryId: null, subcategory: "", method: "",
+    tags: [], notes: line.memo, accountId: null, cardId: null, fromId: null, toId: null, invoice: null, dueDate: null, paidDate: null, subtype: null,
+    importedFrom: { app: "extrato", ...meta, ref: line.ref || null } };
+  const amount = Math.abs(line.amount);
+  if (target.cardId) {
+    const card = cards.find(c => c.id === target.cardId);
+    const invoice = card ? invoiceFor(line.date, card.closingDay, card.dueDay) : null;
+    if (choice.kind === "estorno") return { ...base, kind: "estorno", amount, cardId: target.cardId, invoice, categoryId: choice.categoryId || null };
+    return { ...base, kind: "despesa", amount, cardId: target.cardId, invoice, method: "credito", categoryId: choice.categoryId || null };
+  }
+  const acc = target.accountId;
+  switch (choice.kind) {
+    case "receita": return { ...base, kind: "receita", amount, accountId: acc, categoryId: choice.categoryId || null };
+    case "rendimento": return { ...base, kind: "rendimento", amount, accountId: acc, categoryId: choice.categoryId || "rendimentos" };
+    case "pagamento_fatura": {
+      const card = cards.find(c => c.id === choice.counterpartId);
+      return { ...base, kind: "pagamento_fatura", amount, fromId: acc, toId: choice.counterpartId, invoice: card ? invoicePaidOn(line.date, card) : null };
+    }
+    case "transferencia": {
+      const [from, to] = line.amount < 0 ? [acc, choice.counterpartId] : [choice.counterpartId, acc];
+      return { ...base, kind: "transferencia", amount, fromId: from, toId: to, subtype: transferSubtype(accById[from], accById[to]) };
+    }
+    default: return { ...base, kind: "despesa", amount, accountId: acc, categoryId: choice.categoryId || null };
+  }
+}

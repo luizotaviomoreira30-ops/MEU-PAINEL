@@ -103,6 +103,7 @@ export function viewCards(app, id) {
   return [
     h("div", { class: "toolbar" },
       h("button", { class: "btn primary", type: "button", text: "+ Compra no cartão", onclick: () => openTxnForm(app, null, { kind: "despesa", where: "c:" + sel.id }) }),
+      h("a", { class: "btn", href: "#/importar?cartao=" + encodeURIComponent(sel.id), text: "Importar fatura" }),
       h("button", { class: "btn", type: "button", text: "+ Novo cartão", onclick: () => openCardForm(app) }),
       h("button", { class: "btn", type: "button", text: "Editar " + sel.name, onclick: () => openCardForm(app, sel) })),
     h("div", { class: "acc-grid" }, cards.map(ccard)),

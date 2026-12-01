@@ -89,7 +89,8 @@ export function viewAccounts(app, id) {
             h("small", { id: "why-transfer", class: "hint", text: "Cadastre uma segunda conta para transferir" }))
         : h("button", { class: "btn", type: "button", text: "Transferir", onclick: () => openTxnForm(app, null, { kind: "transferencia" }) }),
       h("button", { class: "btn", type: "button", text: "Ajustar saldo", disabled: !activeAccounts(st).length, onclick: () => openTxnForm(app, null, { kind: "ajuste" }) }),
-      h("button", { class: "btn", type: "button", text: "Emprestei dinheiro", disabled: !activeAccounts(st).some(F.isCashAccount), onclick: () => openLendForm(app) })),
+      h("button", { class: "btn", type: "button", text: "Emprestei dinheiro", disabled: !activeAccounts(st).some(F.isCashAccount), onclick: () => openLendForm(app) }),
+      h("a", { class: "btn", href: "#/importar", id: "go-import", text: "Importar extrato" })),
     h("div", { class: "kpis" + (lent.length ? " four" : "") },
       h("div", { class: "kpi hero" }, h("span", { class: "k" }, icon("shield"), "Patrimônio líquido"), h("span", { class: "v", text: brl(nw.net) }), h("span", { class: "d", text: "ativos menos dívidas e cartões" })),
       h("div", { class: "kpi" }, h("span", { class: "k" }, icon("bank"), "Saldo consolidado"), h("span", { class: "v", text: brl(nw.cash) }), h("span", { class: "d", text: "contas, poupança e dinheiro" })),
@@ -135,7 +136,8 @@ function statement(app, id) {
       lentTo ? [
         h("button", { class: "btn", type: "button", text: "Emprestei mais", onclick: () => openLendForm(app, a) }),
         bal > 0 ? h("button", { class: "btn primary", type: "button", text: "Recebi", onclick: () => openReceiveForm(app, a) }) : null]
-        : h("button", { class: "btn primary", type: "button", text: "+ Lançamento", onclick: () => openTxnForm(app, null, { where: "a:" + a.id, accountId: a.id, fromId: a.id }) })),
+        : [h("a", { class: "btn", href: "#/importar?conta=" + encodeURIComponent(a.id), text: "Importar extrato" }),
+          h("button", { class: "btn primary", type: "button", text: "+ Lançamento", onclick: () => openTxnForm(app, null, { where: "a:" + a.id, accountId: a.id, fromId: a.id }) })]),
     h("div", { class: "kpis" },
       h("div", { class: "kpi hero", style: { "--c": a.color } }, h("span", { class: "k" }, icon(debt ? "down" : "bank"), a.name), h("span", { class: "v", text: brl(debt ? -bal : bal) }),
         h("span", { class: "d", text: debt ? "valor devido hoje" : lentTo ? (bal > 0 ? "falta receber" : "quitado") : "saldo atual · inicial " + brl(a.opening) })),

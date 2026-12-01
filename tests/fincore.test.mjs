@@ -363,3 +363,96 @@ test("balancete: regime de caixa, previstos e razão", () => {
   assert.equal(broken.totals.debit - broken.totals.credit, 100);
   assert.ok(!broken.balanced);
 });
+
+// ---------- importar extrato ----------
+import fs from "node:fs";
+const fixture = name => fs.readFileSync(new URL("./fixtures/" + name, import.meta.url), "utf8");
+const impCtx = { targetType: "conta", targetId: "nu", targetName: "Nubank", ownNames: ["Luiz Otávio Moreira"],
+  accounts: [{ id: "nu", name: "Nubank", type: "corrente", opening: 0 }], cards: [{ id: "roxo", name: "Roxinho", closingDay: 3, dueDay: 10 }], categories: F.DEFAULT_CATEGORIES, txns: [] };
+
+test("importar: lê OFX do banco (SGML), com saldo final e linhas iguais repetidas", () => {
+  const s = F.parseOFX(fixture("extrato-conta.ofx"));
+  assert.equal(s.card, false);
+  assert.equal(s.lines.length, 10);
+  assert.deepEqual(s.balance, { amount: 9000, date: "2026-11-30" });
+  assert.deepEqual(s.lines[1], { ref: "teste-0002", date: "2026-11-09", amount: -95000, memo: "Pagamento de fatura", type: "DEBIT", seq: 1 });
+  assert.equal(s.lines.reduce((a, l) => a + l.amount, 0), 9000 - 50000);   // the test account starts with 500,00
+  assert.equal(s.lines[7].seq, 2);   // second identical bakery payment on the same day
+  assert.notEqual(F.importId("nu", s.lines[6]), F.importId("nu", s.lines[7]));
+  assert.throws(() => F.parseOFX("isso não é ofx"));
+});
+
+test("importar: sugere tipo e categoria (Pix próprio, fatura, aplicação, resgate, padaria)", () => {
+  const s = F.parseOFX(fixture("extrato-conta.ofx"));
+  const k = s.lines.map(l => F.suggestImport(l, impCtx));
+  assert.equal(k[0].kind, "transferencia"); assert.ok(k[0].own); assert.equal(k[0].newAccount.name, "Mercado Pago");
+  assert.equal(k[1].kind, "pagamento_fatura"); assert.equal(k[1].counterpartId, "roxo");
+  assert.equal(k[2].kind, "receita"); assert.equal(k[2].desc, "Pix de Fulana De Teste");
+  assert.equal(k[3].kind, "despesa");
+  assert.equal(k[4].kind, "transferencia"); assert.equal(k[4].newAccount.name, "RDB Nubank"); assert.equal(k[4].newAccount.type, "investimento");
+  assert.equal(k[5].kind, "transferencia");
+  assert.equal(k[6].categoryId, "alimentacao"); assert.equal(k[6].desc, "Pix para Padaria Pao Quente Ltda");
+  assert.equal(k[8].desc, "Pix para Ciclano Exemplo");
+  assert.equal(k[9].desc, "Transferência de Beltrano Exemplo");
+  // history wins over keywords: the same description used before brings back its category
+  const withHistory = { ...impCtx, txns: [txn({ id: "h", kind: "despesa", desc: "Pix para Ciclano Exemplo", categoryId: "lazer", amount: 1, accountId: "nu" })] };
+  assert.equal(F.suggestImport(s.lines[8], withHistory).categoryId, "lazer");
+});
+
+test("importar: CSV do Nubank (conta e cartão) e CSV manual", () => {
+  const rows = F.parseCSV(fixture("nubank-conta.csv"));
+  const p = F.detectCsvPreset(rows);
+  assert.equal(p.key, "nubank_conta");
+  const lines = F.csvLines(rows, p.map);
+  assert.deepEqual(lines.map(l => [l.date, l.amount, l.ref]), [["2026-11-09", 100000, "csv-0001"], ["2026-11-24", -650, "csv-0002"], ["2026-11-25", -2000, "csv-0003"]]);
+  assert.equal(F.cleanStatementDesc(lines[2].memo), "Farmacia Teste");
+  const card = F.parseCSV(fixture("nubank-cartao.csv"));
+  const pc = F.detectCsvPreset(card);
+  assert.equal(pc.key, "nubank_cartao");
+  const cl = F.csvLines(card, pc.map);
+  assert.deepEqual(cl.map(l => l.amount), [-1250, -2390, 95000, 1000]);   // purchases become money out
+  const cctx = { ...impCtx, targetType: "cartao" };
+  assert.deepEqual(cl.map(l => F.suggestImport(l, cctx).kind), ["despesa", "despesa", "ignorar", "estorno"]);
+  assert.equal(F.suggestImport(cl[1], cctx).categoryId, "transporte");
+  // a hand-mapped file: semicolons, Brazilian numbers, no header
+  const own = F.parseCSV("05/11/2026;Mercado Bom;-1.234,56\n06/11/2026;Salario;3.000,00\n");
+  assert.deepEqual(F.csvLines(own, { header: false, date: 0, desc: 1, amount: 2 }).map(l => l.amount), [-123456, 300000]);
+  assert.equal(F.parseMoneyText("R$ (10,00)"), -1000);
+  assert.equal(F.parseDateText("5/1/26"), "2026-01-05");
+});
+
+test("importar: já importado, já existe, previsto correspondente e lançamento gerado", () => {
+  const s = F.parseOFX(fixture("extrato-conta.ofx"));
+  const target = { accountId: "nu" };
+  const padaria = s.lines[6], igreja = s.lines[3];
+  const id = F.importId("nu", padaria);
+  const txns = [
+    txn({ id, kind: "despesa", accountId: "nu", amount: 650, date: "2026-11-24", desc: "x" }),
+    txn({ id: "manual", kind: "despesa", accountId: "nu", amount: 2000, date: "2026-11-25", desc: "Pix para Ciclano Exemplo" }),
+    txn({ id: "prev", kind: "despesa", accountId: "nu", amount: 800, date: "2026-11-15", status: "previsto", desc: "Dízimo" })
+  ];
+  assert.equal(F.importStatus(padaria, { id, txns, target, desc: "Pix para Padaria Pao Quente Ltda" }).status, "importado");
+  assert.equal(F.importStatus(s.lines[8], { id: F.importId("nu", s.lines[8]), txns, target, desc: "Pix para Ciclano Exemplo" }).status, "existe");
+  assert.deepEqual(F.importStatus(igreja, { id: F.importId("nu", igreja), txns, target, desc: "Pix para Igreja Sao Teste" }), { status: "previsto", matchId: "prev" });
+  assert.equal(F.importStatus(s.lines[9], { id: F.importId("nu", s.lines[9]), txns, target, desc: "x" }).status, "novo");
+  // a planned entry that an earlier import marked as paid counts as already imported
+  const paid = [txn({ id: "prev", kind: "despesa", accountId: "nu", amount: 800, date: "2026-11-15", paidDate: "2026-11-13", desc: "Dízimo",
+    importedFrom: { app: "extrato", ref: igreja.ref, matched: true } })];
+  assert.equal(F.importStatus(igreja, { id: F.importId("nu", igreja), txns: paid, target, desc: "Pix para Igreja Sao Teste" }).status, "importado");
+  // what gets saved
+  const accounts = [...impCtx.accounts, { id: "rdb", name: "RDB Nubank", type: "investimento" }, { id: "mp", name: "Mercado Pago", type: "corrente" }];
+  const meta = { format: "ofx", batch: "b1", file: "extrato.ofx" };
+  const ap = F.importTxn({ line: s.lines[4], choice: { kind: "transferencia", counterpartId: "rdb" }, target, accounts, cards: impCtx.cards, meta });
+  assert.deepEqual([ap.fromId, ap.toId, ap.amount, ap.subtype], ["nu", "rdb", 50000, "aplicacao"]);
+  const own = F.importTxn({ line: s.lines[0], choice: { kind: "transferencia", counterpartId: "mp" }, target, accounts, cards: impCtx.cards, meta });
+  assert.deepEqual([own.fromId, own.toId, own.amount], ["mp", "nu", 100000]);
+  const fat = F.importTxn({ line: s.lines[1], choice: { kind: "pagamento_fatura", counterpartId: "roxo" }, target, accounts, cards: impCtx.cards, meta });
+  assert.deepEqual([fat.kind, fat.fromId, fat.toId, fat.invoice], ["pagamento_fatura", "nu", "roxo", "2026-11"]);  // paid on 09/11: the invoice due 10/11
+  const exp = F.importTxn({ line: padaria, choice: { kind: "despesa", categoryId: "alimentacao", desc: "Padaria" }, target, accounts, cards: impCtx.cards, meta });
+  assert.deepEqual([exp.kind, exp.amount, exp.accountId, exp.categoryId, exp.desc, exp.importedFrom.batch, exp.importedFrom.ref], ["despesa", 650, "nu", "alimentacao", "Padaria", "b1", "teste-0007"]);
+  // every saved entry is valid for the engine
+  for (const t of [ap, own, fat, exp]) assert.equal(F.validateTxn(t, { accounts, cards: impCtx.cards }), null);
+  // card: purchase goes to its invoice, credit to an estorno
+  const buy = F.importTxn({ line: { date: "2026-11-05", amount: -1250, memo: "Padaria" }, choice: { kind: "despesa" }, target: { cardId: "roxo" }, accounts, cards: impCtx.cards, meta });
+  assert.deepEqual([buy.kind, buy.cardId, buy.invoice, buy.amount], ["despesa", "roxo", "2026-12", 1250]);
+});

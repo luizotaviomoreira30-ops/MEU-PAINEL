@@ -1,14 +1,14 @@
 // Meu Financeiro offline: the app's own files are fetched fresh whenever there is internet and kept as a copy
 // for when there is not. A new version published on GitHub Pages is therefore always the one that opens online,
 // with no cache to clear. Data never passes through here: Firestore and sign-in keep their own offline copy.
-const CACHE = "meu-financeiro-v1";
+const CACHE = "meu-financeiro-v2";
 const OWN = [
   "./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-180.png", "./icon-512.png",
   "./css/financeiro.css",
   "./js/main.js", "./js/store.js", "./js/domain.js", "./js/ui.js", "./js/charts.js",
   "./js/views/overview.js", "./js/views/transactions.js", "./js/views/txnForm.js", "./js/views/bills.js",
   "./js/views/accounts.js", "./js/views/loans.js", "./js/views/cards.js", "./js/views/budget.js",
-  "./js/views/reports.js", "./js/views/ledger.js", "./js/views/settings.js",
+  "./js/views/reports.js", "./js/views/ledger.js", "./js/views/import.js", "./js/views/settings.js",
   "../shared/fincore.js", "../shared/firebase-config.js", "../shared/login.js"
 ];
 // Fixed versions that never change: kept after the first download.

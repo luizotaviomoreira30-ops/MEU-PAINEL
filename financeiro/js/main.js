@@ -14,6 +14,7 @@ import { viewReports } from "./views/reports.js";
 import { viewSettings } from "./views/settings.js";
 import { viewBills } from "./views/bills.js";
 import { viewLedger } from "./views/ledger.js";
+import { viewImport } from "./views/import.js";
 import { openTxnForm } from "./views/txnForm.js";
 
 const ROUTES = {
@@ -25,6 +26,7 @@ const ROUTES = {
   "orcamento": { title: "Orçamento", sub: "Limites mensais por categoria", icon: "budget", view: viewBudget },
   "relatorios": { title: "Relatórios", sub: "Resultados do período e exportação", icon: "report", view: viewReports },
   "balancete": { title: "Balancete", sub: "Débitos, créditos e saldos de cada conta no período", icon: "report", view: viewLedger },
+  "importar": { title: "Importar extrato", sub: "Traga os lançamentos do arquivo do banco (OFX ou CSV)", icon: "bank", view: viewImport },
   "configuracoes": { title: "Configurações", sub: "Categorias, integração, backup e auditoria", icon: "settings", view: viewSettings }
 };
 const NAV = [
@@ -119,6 +121,7 @@ function paint() {
   const { name, id } = app.route();
   const r = ROUTES[name];
   document.title = r.title + " · Meu Financeiro";
+  document.body.dataset.route = name;
   $("#page-title").textContent = r.title;
   $("#page-sub").textContent = r.sub;
   renderNav(); renderSaveState();
