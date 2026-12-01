@@ -1,21 +1,34 @@
 // Contas: balances computed from the opening balance plus realized movements, and each account's statement.
 import * as F from "../../../shared/fincore.js";
 import { h, icon, brl, fmtDate, monthLabel, openForm, money, moneyField, toast, today, emptyState, dataTable, plural } from "../ui.js";
-import { live, activeAccounts, whereLabel, categoryName, kindLabel } from "../domain.js";
+import { live, activeAccounts, whereLabel, categoryName, kindLabel, COLORS, DEFAULT_COLOR, bankColor, inkOn } from "../domain.js";
 import { loansSection, openLendForm, openReceiveForm, lendAccounts } from "./loans.js";
 import { openTxnForm } from "./txnForm.js";
 import { errText } from "../store.js";
 
-const COLORS = [["#173B5E", "Azul-marinho"], ["#820AD1", "Roxo"], ["#EC0000", "Vermelho"], ["#00A7E1", "Azul-claro"], ["#FF7A00", "Laranja"], ["#1D7F55", "Verde"], ["#D8A64E", "Dourado"], ["#5C6673", "Cinza"]];
+// A new account (or one still on the default color) gets its bank's color, or one not used yet.
+function suggestColor(st, a, name, institution) {
+  const bank = bankColor(name + " " + institution);
+  if (bank) return bank;
+  if (a && a.color && a.color !== DEFAULT_COLOR) return a.color;
+  const used = new Set(st.accounts.filter(x => !x.deleted && (!a || x.id !== a.id)).map(x => (x.color || "").toUpperCase()));
+  return (COLORS.find(([c]) => !used.has(c.toUpperCase())) || COLORS[0])[0];
+}
+// Accounts still on the default navy (the old form's preselected color) show their bank's color.
+export const accColor = a => a.color && a.color !== DEFAULT_COLOR ? a.color : bankColor((a.name || "") + " " + (a.institution || "")) || DEFAULT_COLOR;
+const initials = name => String(name || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+export const accBadge = (a, cls = "acc-badge") => h("span", { class: cls, "aria-hidden": "true", style: { background: accColor(a), color: inkOn(accColor(a)) }, text: initials(a.name) });
 
 export function openAccountForm(app, a = null, preset = {}) {
   const st = app.store.state;
   const debt = a && a.type === "divida";
+  // An account still on the default color is offered its bank's color when edited.
+  let auto = !a || !a.color || a.color === DEFAULT_COLOR ? suggestColor(st, a, (a && a.name) || preset.name || "", (a && a.institution) || "") : null;
   openForm({
     title: a ? "Editar conta" : "Nova conta",
     // A loan is stored as a negative balance; the form shows the debt as a positive number.
-    values: a ? { ...a, opening: debt ? "" : moneyField(a.opening), openingNeg: !debt && a.opening < 0, openingDebt: debt ? moneyField(-a.opening) : "" }
-      : { type: "corrente", color: "#173B5E", status: "ativa", openDate: today(), opening: "", openingDebt: "", ...preset },
+    values: a ? { ...a, color: auto || a.color, opening: debt ? "" : moneyField(a.opening), openingNeg: !debt && a.opening < 0, openingDebt: debt ? moneyField(-a.opening) : "" }
+      : { type: "corrente", color: auto, status: "ativa", openDate: today(), opening: "", openingDebt: "", ...preset },
     fields: [
       { key: "name", label: "Nome", required: true, placeholder: "Ex.: Nubank, Santander, Carteira" },
       { key: "institution", label: "Instituição", placeholder: "Ex.: Nu Pagamentos" },
@@ -26,9 +39,15 @@ export function openAccountForm(app, a = null, preset = {}) {
       { key: "openingNeg", label: "Esse saldo inicial é negativo", type: "checkbox", show: s => s.type !== "divida" },
       { key: "openingDebt", label: "Valor devido no início (R$)", type: "money", placeholder: "0,00", show: s => s.type === "divida" },
       { key: "openDate", label: "Data de abertura", type: "date" },
-      { key: "color", label: "Cor", type: "select", options: COLORS },
+      { key: "color", label: "Cor", type: "swatches", options: COLORS },
       { key: "status", label: "Situação", type: "select", options: [["ativa", "Ativa"], ["encerrada", "Encerrada"]] }
     ],
+    // Typing "Nubank" picks purple, "Itaú" orange…, until a color is chosen by hand.
+    onChange: (s, form) => {
+      if (s.color !== auto) { auto = null; return; }
+      const c = suggestColor(st, a, s.name || "", s.institution || "");
+      if (c !== auto) { auto = c; s.color = c; const r = [...form.querySelectorAll('input[name="color"]')].find(x => x.value.toUpperCase() === c.toUpperCase()); if (r) r.checked = true; }
+    },
     onDelete: a ? async () => {
       const used = st.txns.some(t => !t.deleted && (t.accountId === a.id || t.fromId === a.id || t.toId === a.id));
       if (used) { toast("Essa conta tem lançamentos. Para guardar o histórico, mude a situação para Encerrada.", "err"); return false; }
@@ -73,8 +92,8 @@ export function viewAccounts(app, id) {
   }
   const accCard = a => {
     const b = bal[a.id] || 0, debt = a.type === "divida";
-    return h("a", { class: "acc", href: "#/contas/" + a.id, style: { "--c": a.color || "#173B5E", textDecoration: "none" } },
-      h("span", { class: "nm" }, h("span", { text: a.name }), a.status === "encerrada" ? h("span", { class: "chip", text: "Encerrada" }) : null),
+    return h("a", { class: "acc", href: "#/contas/" + a.id, style: { "--c": accColor(a), textDecoration: "none" } },
+      h("span", { class: "nm" }, h("span", { class: "nm-l" }, accBadge(a), h("span", { text: a.name })), a.status === "encerrada" ? h("span", { class: "chip", text: "Encerrada" }) : null),
       h("span", { class: "bal " + (b < 0 && !debt ? "neg" : ""), text: debt ? brl(-b) : brl(b) }),
       h("span", { class: "meta" }, h("span", { text: (F.ACCOUNT_TYPES[a.type] || {}).label }), a.institution ? h("span", { text: "· " + a.institution }) : null,
         debt ? h("span", { text: "· valor devido" }) : null));
@@ -139,7 +158,7 @@ function statement(app, id) {
         : [h("a", { class: "btn", href: "#/importar?conta=" + encodeURIComponent(a.id), text: "Importar extrato" }),
           h("button", { class: "btn primary", type: "button", text: "+ Lançamento", onclick: () => openTxnForm(app, null, { where: "a:" + a.id, accountId: a.id, fromId: a.id }) })]),
     h("div", { class: "kpis" },
-      h("div", { class: "kpi hero", style: { "--c": a.color } }, h("span", { class: "k" }, icon(debt ? "down" : "bank"), a.name), h("span", { class: "v", text: brl(debt ? -bal : bal) }),
+      h("div", { class: "kpi hero acc-hero", style: { "--c": accColor(a) } }, h("span", { class: "k" }, icon(debt ? "down" : "bank"), a.name), h("span", { class: "v", text: brl(debt ? -bal : bal) }),
         h("span", { class: "d", text: debt ? "valor devido hoje" : lentTo ? (bal > 0 ? "falta receber" : "quitado") : "saldo atual · inicial " + brl(a.opening) })),
       h("div", { class: "kpi" }, h("span", { class: "k" }, icon("up"), "Entradas em " + monthLabel(mk, true)), h("span", { class: "v pos", text: brl(ins) })),
       h("div", { class: "kpi" }, h("span", { class: "k" }, icon("down"), "Saídas em " + monthLabel(mk, true)), h("span", { class: "v", text: brl(outs) }))),

@@ -1,12 +1,11 @@
 // Cartões: limit, invoices (current, future, past) and invoice payments.
 import * as F from "../../../shared/fincore.js";
 import { h, icon, brl, fmtDate, fmtDay, monthLabel, openForm, money, moneyField, toast, today, emptyState, dataTable } from "../ui.js";
-import { live, activeAccounts, activeCards, categoryName, accountById } from "../domain.js";
+import { live, activeAccounts, activeCards, categoryName, accountById, COLORS } from "../domain.js";
 import { openTxnForm } from "./txnForm.js";
 import { errText } from "../store.js";
 
 const BRANDS = [["visa", "Visa"], ["mastercard", "Mastercard"], ["elo", "Elo"], ["amex", "American Express"], ["hipercard", "Hipercard"], ["outra", "Outra"]];
-const COLORS = [["#173B5E", "Azul-marinho"], ["#820AD1", "Roxo"], ["#EC0000", "Vermelho"], ["#111111", "Preto"], ["#00A7E1", "Azul-claro"], ["#FF7A00", "Laranja"], ["#5C6673", "Grafite"]];
 const days = Array.from({ length: 31 }, (_, i) => [String(i + 1), String(i + 1)]);
 
 export function openCardForm(app, c = null) {
@@ -22,7 +21,7 @@ export function openCardForm(app, c = null) {
       { key: "closingDay", label: "Dia de fechamento", type: "select", options: days, hint: "Compras a partir deste dia vão para a fatura seguinte." },
       { key: "dueDay", label: "Dia de vencimento", type: "select", options: days },
       { key: "payAccountId", label: "Conta que paga a fatura", type: "select", options: [["", "—"], ...activeAccounts(st).map(a => [a.id, a.name])] },
-      { key: "color", label: "Cor", type: "select", options: COLORS },
+      { key: "color", label: "Cor", type: "swatches", options: COLORS },
       { key: "status", label: "Situação", type: "select", options: [["ativo", "Ativo"], ["cancelado", "Cancelado"]] }
     ],
     onDelete: c ? async () => {

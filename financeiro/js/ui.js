@@ -8,7 +8,8 @@ export function h(tag, props, ...kids) {
     if (v == null || v === false) continue;
     if (k === "class") el.className = v;
     else if (k === "text") el.textContent = v;
-    else if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    // CSS variables ("--c") only work through setProperty; plain assignment ignores them.
+    else if (k === "style" && typeof v === "object") for (const [sk, sv] of Object.entries(v)) { if (sv == null) continue; if (sk.startsWith("--")) el.style.setProperty(sk, sv); else el.style[sk] = sv; }
     else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
     else el.setAttribute(k, v === true ? "" : String(v));
   }
@@ -149,6 +150,17 @@ export function openForm({ title, fields, values = {}, onSave, onDelete, deleteL
       for (const [v, l] of f.options) seg.append(h("button", { type: "button", "data-v": v, text: l, onclick: () => { state[f.key] = v; paint(); refresh(); onChange && onChange(state, form); } }));
       paint();
       row = h("div", { class: "full" }, seg);
+    } else if (f.type === "swatches") {
+      // Colors to click instead of a list of names. The current value is kept even if it is not on the list.
+      const opts = [...f.options];
+      if (state[f.key] && !opts.some(([c]) => c.toLowerCase() === String(state[f.key]).toLowerCase())) opts.push([state[f.key], "Cor atual"]);
+      row = h("fieldset", { class: "swatches full" }, h("legend", { text: f.label }),
+        h("div", { class: "sw-row" }, opts.map(([c, l]) => {
+          const r = h("input", { type: "radio", name: f.key, value: c, "aria-label": l });
+          r.checked = String(state[f.key]).toLowerCase() === c.toLowerCase();
+          r.addEventListener("change", () => { refresh(); onChange && onChange(state, form); });
+          return h("label", { class: "sw", title: l }, r, h("span", { style: { background: c } }));
+        })));
     } else {
       const id = "f-" + f.key;
       const v = state[f.key] ?? "";

@@ -84,3 +84,24 @@ export function alerts(st, today) {
   }
   return out;
 }
+
+// Colors for accounts and cards (the stored value is the hex code).
+export const COLORS = [["#820AD1", "Roxo"], ["#00A7E1", "Azul-claro"], ["#005CA9", "Azul"], ["#173B5E", "Azul-marinho"], ["#00A19A", "Turquesa"],
+  ["#1D7F55", "Verde"], ["#21C25E", "Verde-claro"], ["#F2C200", "Amarelo"], ["#FF7A00", "Laranja"], ["#EC0000", "Vermelho"],
+  ["#E4007C", "Rosa"], ["#8B5A2B", "Marrom"], ["#D8A64E", "Dourado"], ["#5C6673", "Cinza"], ["#111111", "Preto"]];
+export const DEFAULT_COLOR = "#173B5E";
+// The usual color of a bank, from the account's name or institution.
+const BANK_COLORS = [[/nubank|nu pagamentos|\bnu\b/, "#820AD1"], [/mercado ?pago/, "#00A7E1"], [/ita[uú]/, "#FF7A00"], [/\binter\b/, "#FF7A00"],
+  [/santander/, "#EC0000"], [/bradesco|next/, "#CC092F"], [/banco do brasil|\bbb\b/, "#F2C200"], [/caixa|cef/, "#005CA9"], [/\bc6\b/, "#111111"],
+  [/picpay/, "#21C25E"], [/sicoob/, "#00A19A"], [/sicredi/, "#1D7F55"], [/pagbank|pagseguro/, "#1D7F55"], [/\bxp\b|btg/, "#111111"], [/carteira|dinheiro/, "#1D7F55"]];
+export function bankColor(text) {
+  const n = String(text || "").toLowerCase();
+  const hit = BANK_COLORS.find(([re]) => re.test(n));
+  return hit ? hit[1] : null;
+}
+// White or dark text, whichever reads better on the color.
+export function inkOn(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return "#fff";
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+  return .2126 * r + .7152 * g + .0722 * b > .45 ? "#0B2540" : "#fff";
+}

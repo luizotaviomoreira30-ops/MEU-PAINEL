@@ -64,6 +64,7 @@ Estado real de cada parte. "Feito" = implementado, testado e publicado. Nada aqu
 - [ ] Inteligência financeira por regras sobre os dados reais (um assistente com IA exige servidor para guardar a chave)
 - [ ] Documentos (exige Firebase Storage)
 - [x] Importação de extrato OFX/CSV (Contas → Importar extrato): prévia editável, categoria sugerida, sem duplicar, previsto encontrado vira pago, conferência do saldo e desfazer
+- [x] Cores das contas mais nítidas: faixa grossa, fundo no tom da conta, círculo com as iniciais, 15 cores para clicar e a cor do banco sugerida (a cor escolhida também passou a aparecer nos cartões de crédito)
 - [ ] Conciliação mês a mês (marcar o que foi conferido com o extrato)
 - [ ] Fotografias mensais para reduzir leituras quando o volume crescer
 

@@ -4,6 +4,7 @@ import { h, icon, brl, signed, monthLabel, fmtDay, today, addDaysIso, emptyState
 import { groupedBars, lineChart, donut, PALETTE } from "../charts.js";
 import { live, monthSeries, netWorthAt, endOfMonth, activeAccounts, activeCards, categoryName, budgetRows, alerts, whereLabel } from "../domain.js";
 import { openTxnForm } from "./txnForm.js";
+import { accBadge } from "./accounts.js";
 import { downloadBackup, backupAge } from "./settings.js";
 
 export function viewOverview(app) {
@@ -77,7 +78,7 @@ export function viewOverview(app) {
     h("div", { class: "card-head" }, h("h2", { text: "Contas" }), h("a", { class: "link", href: "#/contas", text: "Ver todas" })),
     activeAccounts(st).length ? h("div", { class: "rows" }, activeAccounts(st).filter(a => F.accountGroup(a) !== "fora" && a.type !== "receber").map(a =>
       h("a", { class: "r-item", href: "#/contas/" + a.id, style: { textDecoration: "none", color: "inherit" } },
-        h("span", { class: "ico" + (a.type === "investimento" ? " gold" : a.type === "divida" ? " neg" : "") }, icon(a.type === "investimento" ? "invest" : a.type === "divida" ? "down" : "bank")),
+        accBadge(a, "acc-badge sm"),
         h("span", { class: "grow desc" }, h("b", { text: a.name }), h("small", { text: (F.ACCOUNT_TYPES[a.type] || {}).label || "" })),
         h("span", { class: "amt " + ((bal[a.id] || 0) < 0 ? "neg" : ""), text: brl(bal[a.id] || 0) }))))
       : emptyState("Cadastre suas contas (Nubank, Santander, dinheiro…) para ver os saldos.", "Nova conta", () => app.go("#/contas?nova=1")));
