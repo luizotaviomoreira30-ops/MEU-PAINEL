@@ -119,3 +119,18 @@ Todo valor monetário é gravado em **centavos inteiros**, para não haver erro 
 ### Offline e atualização do Meu Financeiro
 `financeiro/sw.js` (service worker, registrado em `main.js`): os arquivos do próprio site são buscados sempre na rede com `no-cache` e guardados como cópia; sem internet, usa a cópia. Versões fixas (SDK do Firebase, bibliotecas do PDF, fontes) ficam guardadas após o primeiro download. Firestore e login nunca passam por ele (têm o próprio modo offline). Nos testes com emulador ele fica desligado, exceto com `?sw=1` (suíte `offline`). Ao criar uma tela nova, acrescente o arquivo na lista `OWN` do `sw.js`.
 
+### Balancete de verificação
+`trialBalance` e `ledgerOf` (fincore, testados) calculam tudo a partir dos lançamentos; nada é gravado. Cada lançamento vira débito e crédito (`tbEntries`):
+| Lançamento | Débito | Crédito |
+|---|---|---|
+| Despesa em conta / cartão | despesa (categoria) | conta / cartão |
+| Receita | conta | receita (categoria) |
+| Rendimento | conta de investimento | receita (Rendimentos) |
+| Transferência (inclui aplicação, resgate, empréstimo recebido e pago, emprestei/recebi) | conta de destino | conta de origem |
+| Pagamento de fatura | cartão | conta |
+| Estorno | conta / cartão | despesa (categoria) |
+| Ajuste de saldo | conta (ou PL 3.2 se negativo) | PL 3.2 (ou conta) |
+| Conta "fora do saldo" | — | PL 3.3 no lugar da conta |
+
+Contas e cartões mudam na data em que o dinheiro se moveu (`paidDate` ou `date`, a mesma da tela Contas). Receitas e despesas seguem o regime: competência (`date`) ou caixa (data do pagamento). Na competência, o que foi pago em outro dia passa por 1.4/2.3 (pendentes). Saldo inicial das contas e resultados de períodos anteriores ficam em 3.1 (patrimônio no início do período). Conferências na tela: débitos = créditos (com a lista de lançamentos sem conta), saldo de cada conta igual a `balances` e patrimônio de contas e cartões igual ao `netWorth` da Visão geral.
+

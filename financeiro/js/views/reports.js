@@ -3,18 +3,18 @@ import * as F from "../../../shared/fincore.js";
 import { h, icon, brl, monthLabel, fmtDate, toast, today } from "../ui.js";
 import { live, whereLabel, categoryName, kindLabel, direction, txnAmount, METHOD_LABEL } from "../domain.js";
 
-const LIBS = {
+export const LIBS = {
   jspdf: "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js",
   autotable: "https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js",
   xlsx: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"
 };
 const cache = {};
-const loadScript = url => cache[url] || (cache[url] = new Promise((ok, fail) => {
+export const loadScript = url => cache[url] || (cache[url] = new Promise((ok, fail) => {
   const el = document.createElement("script");
   el.src = url; el.onload = ok; el.onerror = () => { delete cache[url]; el.remove(); fail(new Error("load")); };
   document.head.append(el);
 }));
-function saveFile(name, data, type) {
+export function saveFile(name, data, type) {
   const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
   const a = h("a", { href: url, download: name });
   document.body.append(a); a.click(); a.remove();

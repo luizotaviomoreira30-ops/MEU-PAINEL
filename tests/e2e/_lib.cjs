@@ -26,7 +26,12 @@ async function suite(name, fn, { ignoreConsole = null } = {}) {
     const c = await b.newContext({ viewport: { width: w, height: hgt } });
     await c.route(/gstatic\.com\/firebasejs\/10\.12\.2\/(.+\.js)$/, r => r.fulfill({ path: SDK + r.request().url().split('/').pop(), contentType: 'application/javascript' }));
     await c.route(/fonts\./, r => r.abort());
-    await c.route(/cdn\.jsdelivr\.net/, r => r.abort());
+    // PDF/Excel libraries: served from LIBS_DIR (a node_modules folder with jspdf, jspdf-autotable and xlsx) when given.
+    await c.route(/cdn\.jsdelivr\.net\/npm\/(.+)$/, r => {
+      const m = r.request().url().split('/npm/')[1].match(/^(jspdf|jspdf-autotable|xlsx)@[^/]+\/(.+)$/);
+      if (process.env.LIBS_DIR && m) return r.fulfill({ path: path.join(process.env.LIBS_DIR, m[1], m[2]), contentType: 'application/javascript' });
+      return r.abort();
+    });
     return c;
   };
   const page = async (c, url, label = '') => {

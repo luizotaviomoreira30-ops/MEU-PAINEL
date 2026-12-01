@@ -45,7 +45,8 @@ Estado real de cada parte. "Feito" = implementado, testado e publicado. Nada aqu
 
 ### Ideias enviadas em 18/11 (ordem combinada)
 - [ ] Categorias em dois níveis (grupo → categoria) com a lista enviada, sem perder os lançamentos atuais
-- [ ] Balancete: DRE do mês, balanço patrimonial, balancete por conta e fechamento de mês
+- [x] Balancete de verificação (tela Análise → Balancete): plano de contas automático, competência ou caixa, previstos, analítico/sintético, razão, conferência, PDF e Excel
+- [ ] Fechamento de mês (guardar os números conferidos com o extrato), DRE e balanço em telas próprias
 - [ ] Projeção de caixa 30/60/90/180 dias e 12 meses, com planejamento / fluxo de caixa (sempre marcada como estimativa)
 - [ ] Score de saúde financeira 0–1000 calculado com os seus dados (não é o score do Serasa)
 - [ ] Conta do tipo Benefício (VA/VR), se for usada

@@ -278,3 +278,88 @@ test("recebi de volta: abate parcelas combinadas em ordem; o que passa do devido
   // nothing owed: all of it is extra income
   assert.equal(F.applyReceipt({ amount: 5000, owed: 0 }).extra, 5000);
 });
+
+// ---------- balancete ----------
+const tbAccounts = [
+  { id: "nu", name: "Nubank", type: "corrente", opening: 100000 },
+  { id: "cdb", name: "CDB", type: "investimento", opening: 0 },
+  { id: "emp", name: "Empréstimo", type: "divida", opening: -500000 },
+  { id: "joao", name: "João", type: "receber", opening: 0 },
+  { id: "ext", name: "Histórico", type: "externo", opening: 0 }
+];
+const tbCards = [{ id: "roxo", name: "Roxinho", closingDay: 3, dueDay: 10, limit: 500000 }];
+const tbCats = F.DEFAULT_CATEGORIES;
+const tbTxns = [
+  txn({ id: "o1", kind: "receita", accountId: "nu", amount: 20000, date: "2026-10-01", categoryId: "salario" }),
+  txn({ id: "o2", kind: "despesa", accountId: "nu", amount: 5000, date: "2026-10-10", categoryId: "alimentacao" }),
+  txn({ id: "t1", kind: "receita", accountId: "nu", amount: 300000, date: "2026-11-05", categoryId: "salario" }),
+  txn({ id: "t2", kind: "despesa", accountId: "nu", amount: 20000, date: "2026-11-06", categoryId: "alimentacao" }),
+  txn({ id: "t3", kind: "despesa", cardId: "roxo", amount: 30000, date: "2026-11-07", categoryId: "compras", invoice: "2026-12" }),
+  txn({ id: "t4", kind: "estorno", cardId: "roxo", amount: 5000, date: "2026-11-08", categoryId: "compras", invoice: "2026-12" }),
+  txn({ id: "t5", kind: "pagamento_fatura", fromId: "nu", toId: "roxo", amount: 10000, date: "2026-11-09", invoice: "2026-12" }),
+  txn({ id: "t6", kind: "transferencia", fromId: "nu", toId: "cdb", amount: 50000, date: "2026-11-10", subtype: "aplicacao" }),
+  txn({ id: "t7", kind: "rendimento", accountId: "cdb", amount: 1000, date: "2026-11-11", categoryId: "rendimentos" }),
+  txn({ id: "t8", kind: "transferencia", fromId: "emp", toId: "nu", amount: 100000, date: "2026-11-12", subtype: "emprestimo" }),
+  txn({ id: "t9", kind: "transferencia", fromId: "nu", toId: "emp", amount: 20000, date: "2026-11-13", subtype: "pagamento_divida" }),
+  txn({ id: "t10", kind: "transferencia", fromId: "nu", toId: "joao", amount: 30000, date: "2026-11-14", subtype: "emprestimo_concedido" }),
+  txn({ id: "t11", kind: "ajuste", accountId: "nu", delta: -1500, date: "2026-11-15" }),
+  txn({ id: "t12", kind: "despesa", accountId: "ext", amount: 7000, date: "2026-11-16", categoryId: "outros" }),
+  txn({ id: "t13", kind: "despesa", accountId: "nu", amount: 12000, date: "2026-11-28", paidDate: "2026-12-02", categoryId: "contas_casa" }),
+  txn({ id: "t14", kind: "despesa", accountId: "nu", amount: 9999, date: "2026-11-20", status: "previsto", categoryId: "lazer" }),
+  txn({ id: "t15", kind: "despesa", accountId: "nu", amount: 4444, date: "2026-11-21", categoryId: "lazer", deleted: true })
+];
+const tb = opts => F.trialBalance({ accounts: tbAccounts, cards: tbCards, categories: tbCats, txns: tbTxns, from: "2026-11-01", to: "2026-11-30", ...opts });
+const line = (r, key) => r.lines.find(l => l.key === key);
+
+test("balancete: fecha (débitos = créditos) e bate com Contas, Visão geral e resultado do mês", () => {
+  const r = tb();
+  assert.equal(r.totals.debit, r.totals.credit);
+  assert.equal(r.totals.debitBalances, r.totals.creditBalances);
+  assert.equal(r.equityEnd, r.assetsMinusLiabilities);
+  assert.ok(r.balanced);
+  assert.deepEqual(r.problems, []);
+  // each account and card equals the Contas screen on the same day
+  const bal = F.balances(tbAccounts, tbTxns, "2026-11-30");
+  for (const id of ["nu", "cdb", "emp", "joao"]) assert.equal(line(r, "acc:" + id).cur, bal[id], id);
+  assert.equal(line(r, "card:roxo").cur, -F.cardDebt(tbCards[0], tbTxns, "2026-11-30"));
+  // the result is the month's result (same rules as the overview)
+  assert.equal(r.result, F.monthSummary(tbTxns, "2026-11").result);
+  // equity at the start and at the end against net worth; the only difference at the end is the bill
+  // recognized in November and paid in December (competência)
+  assert.equal(r.equityStart, F.netWorth(tbAccounts, tbCards, tbTxns, "2026-10-31").net);
+  assert.equal(line(r, "pend:pagar").cur, -12000);
+  assert.equal(r.equityEnd, F.netWorth(tbAccounts, tbCards, tbTxns, "2026-11-30").net - 12000);
+  // the expense paid from the "fora do saldo" account goes against equity, not against an account
+  assert.equal(line(r, "pl:externo").cur, -7000);
+  assert.equal(line(r, "pl:ajustes").cur, 1500);
+  // refund reduces the expense line; investment income is income
+  assert.equal(line(r, "desp:compras").cur, 25000);
+  assert.equal(line(r, "rec:rendimentos").cur, -1000);
+  // income and expense start from zero in the period
+  assert.equal(line(r, "rec:salario").prev, 0);
+  assert.equal(line(r, "desp:alimentacao").prev, 0);
+  assert.equal(line(r, "pl:inicio").prev, -r.equityStart);
+});
+
+test("balancete: regime de caixa, previstos e razão", () => {
+  const caixa = tb({ basis: "caixa" });
+  assert.ok(caixa.balanced);
+  assert.equal(caixa.result, F.monthSummary(tbTxns, "2026-11").result + 12000);   // paid only in December
+  assert.equal(line(caixa, "pend:pagar"), undefined);
+  assert.equal(caixa.equityEnd, F.netWorth(tbAccounts, tbCards, tbTxns, "2026-11-30").net);
+  const dec = tb({ basis: "caixa", from: "2026-12-01", to: "2026-12-31" });
+  assert.equal(line(dec, "desp:contas_casa").cur, 12000);
+  const plan = tb({ includePlanned: true });
+  assert.ok(plan.balanced);
+  assert.equal(plan.totals.debit, tb().totals.debit + 9999);
+  const nu = F.ledgerOf(tb(), "acc:nu");
+  assert.equal(nu.prev, 100000 + 20000 - 5000);
+  assert.equal(nu.cur, line(tb(), "acc:nu").cur);
+  assert.equal(nu.rows.length, 8);
+  // a broken entry (expense with no account) is listed and the totals show the difference
+  const broken = F.trialBalance({ accounts: tbAccounts, cards: tbCards, categories: tbCats, from: "2026-11-01", to: "2026-11-30",
+    txns: [txn({ id: "x", kind: "despesa", amount: 100, date: "2026-11-02", categoryId: "outros" })] });
+  assert.equal(broken.problems.length, 1);
+  assert.equal(broken.totals.debit - broken.totals.credit, 100);
+  assert.ok(!broken.balanced);
+});

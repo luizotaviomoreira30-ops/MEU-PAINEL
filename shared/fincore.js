@@ -375,3 +375,137 @@ export function possibleDuplicates(txns) {
   }
   return out;
 }
+
+/* ---------------- trial balance (balancete de verificação) ---------------- */
+// Every transaction becomes a debit and a credit of the same value. Accounts and cards always move on the day the
+// money moved (paidDate or date, the same date the Contas screen uses), so their balances match that screen.
+// Income and expense lines follow the chosen basis: "competencia" (the transaction date) or "caixa" (the payment
+// date). Under "competencia", something paid on another day passes through a "pendentes" line in between.
+// Amounts are cents; balances are debit-positive (an asset with money is positive, a debt is negative).
+const TB_CASH = new Set(["corrente", "poupanca", "dinheiro"]);
+function tbLegs(t, accById) {
+  const acc = id => { if (!id) return null; const a = accById[id]; return a && accountGroup(a) === "fora" ? "pl:externo" : "acc:" + id; };
+  const card = id => id ? "card:" + id : null;
+  const cat = (prefix, id) => prefix + (id || "none");
+  switch (t.kind) {
+    case "despesa": return { debit: cat("desp:", t.categoryId), credit: t.cardId ? card(t.cardId) : acc(t.accountId), amount: t.amount, nominal: "debit" };
+    case "estorno": return { debit: t.cardId ? card(t.cardId) : acc(t.accountId), credit: cat("desp:", t.categoryId), amount: t.amount, nominal: "credit" };
+    case "receita": return { debit: acc(t.accountId), credit: cat("rec:", t.categoryId), amount: t.amount, nominal: "credit" };
+    case "rendimento": return { debit: acc(t.accountId), credit: cat("rec:", t.categoryId || "rendimentos"), amount: t.amount, nominal: "credit" };
+    case "transferencia": return { debit: acc(t.toId), credit: acc(t.fromId), amount: t.amount };
+    case "pagamento_fatura": return { debit: card(t.toId), credit: acc(t.fromId), amount: t.amount };
+    case "ajuste": return t.delta >= 0 ? { debit: acc(t.accountId), credit: "pl:ajustes", amount: t.delta } : { debit: "pl:ajustes", credit: acc(t.accountId), amount: -t.delta };
+    default: return null;
+  }
+}
+// The dated debit/credit entries of one transaction, or null when it does not take part.
+export function tbEntries(t, { accById = {}, basis = "competencia", includePlanned = false } = {}) {
+  if (!isLive(t) || (t.status !== "efetivado" && !(includePlanned && t.status === "previsto"))) return null;
+  const legs = tbLegs(t, accById);
+  if (!legs || !(legs.amount > 0)) return null;
+  const cashDate = t.status === "previsto" ? (t.dueDate || t.date) : (t.paidDate || t.date);
+  const nomDate = basis === "caixa" ? cashDate : t.date;
+  const { debit, credit, amount, nominal } = legs;
+  const out = [];
+  const post = (date, key, d, c) => { if (key) out.push({ date, key, debit: d, credit: c, txn: t }); };
+  if (nominal && nomDate !== cashDate) {
+    // Recognized on one day, paid on another: the difference waits in "pendentes".
+    const bridge = nominal === "debit" ? "pend:pagar" : "pend:receber";
+    if (nominal === "debit") { post(nomDate, debit, amount, 0); post(nomDate, bridge, 0, amount); post(cashDate, bridge, amount, 0); post(cashDate, credit, 0, amount); }
+    else { post(nomDate, bridge, amount, 0); post(nomDate, credit, 0, amount); post(cashDate, debit, amount, 0); post(cashDate, bridge, 0, amount); }
+  } else { post(cashDate, debit, amount, 0); post(cashDate, credit, 0, amount); }
+  return { entries: out, broken: !debit || !credit };
+}
+
+export function trialBalance({ accounts = [], cards = [], categories = [], txns = [], from, to, basis = "competencia", includePlanned = false }) {
+  const accById = Object.fromEntries(accounts.map(a => [a.id, a]));
+  const prev = {}, mov = {}, entries = [], problems = [];
+  const add = (obj, k, v) => { obj[k] = (obj[k] || 0) + v; };
+  for (const a of accounts) if (!a.deleted && accountGroup(a) !== "fora") add(prev, "acc:" + a.id, Number(a.opening) || 0);
+  for (const t of txns) {
+    const r = tbEntries(t, { accById, basis, includePlanned });
+    if (!r) continue;
+    if (r.broken) problems.push(t);
+    for (const e of r.entries) {
+      if (e.date > to) continue;
+      if (e.date < from) add(prev, e.key, e.debit - e.credit);
+      else { entries.push(e); const m = mov[e.key] || (mov[e.key] = { debit: 0, credit: 0 }); m.debit += e.debit; m.credit += e.credit; }
+    }
+  }
+  // Results and equity movements of earlier periods are already inside the equity at the start.
+  const isReal = k => k.startsWith("acc:") || k.startsWith("card:") || k.startsWith("pend:");
+  let start = 0;
+  for (const [k, v] of Object.entries(prev)) { if (isReal(k)) start += v; else delete prev[k]; }
+  prev["pl:inicio"] = -start;
+
+  const leaf = (key, name) => {
+    const p = prev[key] || 0, m = mov[key] || { debit: 0, credit: 0 };
+    return { type: "leaf", key, name, prev: p, debit: m.debit, credit: m.credit, cur: p + m.debit - m.credit };
+  };
+  const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.name).localeCompare(String(b.name));
+  const keysSeen = new Set([...Object.keys(prev), ...Object.keys(mov)]);
+  const accLeaves = filter => accounts.filter(a => filter(a) && (!a.deleted || keysSeen.has("acc:" + a.id))).sort(byOrder).map(a => leaf("acc:" + a.id, a.name));
+  // Ids that no longer exist still show, so nothing disappears from the totals.
+  const orphanAcc = [...keysSeen].filter(k => k.startsWith("acc:") && !accById[k.slice(4)]).map(k => leaf(k, "Conta removida"));
+  const cardLeaves = [...cards.filter(c => !c.deleted || keysSeen.has("card:" + c.id)).sort(byOrder).map(c => leaf("card:" + c.id, c.name)),
+    ...[...keysSeen].filter(k => k.startsWith("card:") && !cards.some(c => "card:" + c.id === k)).map(k => leaf(k, "Cartão removido"))];
+  const catLeaves = (prefix, kind) => {
+    const known = categories.filter(c => c.kind === kind && (!c.deleted || keysSeen.has(prefix + c.id))).sort(byOrder);
+    const ids = new Set(known.map(c => prefix + c.id));
+    const extra = [...keysSeen].filter(k => k.startsWith(prefix) && !ids.has(k)).sort().map(k => {
+      const c = categories.find(x => prefix + x.id === k);
+      return { key: k, name: c ? c.name : k === prefix + "none" ? "Sem categoria" : "Categoria removida" };
+    });
+    return [...known.map(c => ({ key: prefix + c.id, name: c.name })), ...extra].map(x => leaf(x.key, x.name));
+  };
+  const sub = (code, name, leaves) => ({ type: "sub", code, name, leaves: leaves.map((l, i) => ({ ...l, code: code + "." + String(i + 1).padStart(2, "0") })) });
+  const plain = (code, leaves) => leaves.map((l, i) => ({ ...l, code: code + "." + (i + 1) }));
+  const groups = [
+    { code: "1", name: "Ativo", subs: [
+      sub("1.1", "Disponível", [...accLeaves(a => TB_CASH.has(a.type)), ...orphanAcc]),
+      sub("1.2", "Investimentos", accLeaves(a => a.type === "investimento")),
+      sub("1.3", "Valores a receber", accLeaves(a => a.type === "receber")),
+      sub("1.4", "Recebimentos pendentes", keysSeen.has("pend:receber") ? [leaf("pend:receber", "A receber de lançamentos já reconhecidos")] : [])] },
+    { code: "2", name: "Passivo", subs: [
+      sub("2.1", "Cartões de crédito", cardLeaves),
+      sub("2.2", "Empréstimos e financiamentos", accLeaves(a => a.type === "divida")),
+      sub("2.3", "Pagamentos pendentes", keysSeen.has("pend:pagar") ? [leaf("pend:pagar", "A pagar de lançamentos já reconhecidos")] : [])] },
+    { code: "3", name: "Patrimônio líquido", leaves: plain("3", [leaf("pl:inicio", "Patrimônio no início do período"), leaf("pl:ajustes", "Ajustes de saldo"),
+      ...(keysSeen.has("pl:externo") ? [leaf("pl:externo", "Movimentos fora do saldo (histórico)")] : [])]) },
+    { code: "4", name: "Receitas", leaves: plain("4", catLeaves("rec:", "receita")) },
+    { code: "5", name: "Despesas", leaves: plain("5", catLeaves("desp:", "despesa")) }
+  ];
+  const sum = rows => rows.reduce((a, r) => ({ prev: a.prev + r.prev, debit: a.debit + r.debit, credit: a.credit + r.credit, cur: a.cur + r.cur }), { prev: 0, debit: 0, credit: 0, cur: 0 });
+  const lines = [];
+  for (const g of groups) {
+    const subs = (g.subs || []).filter(s => s.leaves.length).map(s => ({ ...s, ...sum(s.leaves) }));
+    const leaves = g.leaves || [];
+    lines.push({ type: "group", code: g.code, name: g.name, level: 1, ...sum([...subs, ...leaves]) });
+    for (const s of subs) { lines.push({ type: "sub", code: s.code, name: s.name, level: 2, prev: s.prev, debit: s.debit, credit: s.credit, cur: s.cur }); for (const l of s.leaves) lines.push({ ...l, level: 3 }); }
+    for (const l of leaves) lines.push({ ...l, level: 2 });
+  }
+  const leafLines = lines.filter(l => l.type === "leaf");
+  const total = k => leafLines.reduce((a, l) => a + l[k], 0);
+  const nominalCur = leafLines.filter(l => l.key.startsWith("rec:") || l.key.startsWith("desp:")).reduce((a, l) => a + l.cur, 0);
+  const equityCur = leafLines.filter(l => l.key.startsWith("pl:")).reduce((a, l) => a + l.cur, 0);
+  const realCur = leafLines.filter(l => isReal(l.key)).reduce((a, l) => a + l.cur, 0);
+  const result = -nominalCur;
+  return {
+    from, to, basis, includePlanned, lines, entries, problems,
+    totals: { debit: total("debit"), credit: total("credit"),
+      debitBalances: leafLines.reduce((a, l) => a + Math.max(0, l.cur), 0), creditBalances: leafLines.reduce((a, l) => a + Math.max(0, -l.cur), 0) },
+    equityStart: start, result,
+    equityEnd: -equityCur + result,       // from the equity side
+    assetsMinusLiabilities: realCur,      // from the balance-sheet side: both must be equal
+    balanced: total("debit") === total("credit") && -equityCur + result === realCur
+  };
+}
+// The ledger of one line: what came in and out in the period, with the running balance.
+export function ledgerOf(tb, key) {
+  const line = tb.lines.find(l => l.key === key);
+  let bal = line ? line.prev : 0;
+  const rows = tb.entries.filter(e => e.key === key)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.txn.createdAt || 0) - (b.txn.createdAt || 0))
+    .map(e => { bal += e.debit - e.credit; return { date: e.date, txn: e.txn, debit: e.debit, credit: e.credit, balance: bal }; });
+  return { prev: line ? line.prev : 0, rows, cur: bal };
+}

@@ -13,6 +13,7 @@ import { viewBudget } from "./views/budget.js";
 import { viewReports } from "./views/reports.js";
 import { viewSettings } from "./views/settings.js";
 import { viewBills } from "./views/bills.js";
+import { viewLedger } from "./views/ledger.js";
 import { openTxnForm } from "./views/txnForm.js";
 
 const ROUTES = {
@@ -23,13 +24,14 @@ const ROUTES = {
   "a-pagar-receber": { title: "Contas a pagar e receber", sub: "O que vence, o que está atrasado e o que vai entrar", icon: "calendar", view: viewBills },
   "orcamento": { title: "Orçamento", sub: "Limites mensais por categoria", icon: "budget", view: viewBudget },
   "relatorios": { title: "Relatórios", sub: "Resultados do período e exportação", icon: "report", view: viewReports },
+  "balancete": { title: "Balancete", sub: "Débitos, créditos e saldos de cada conta no período", icon: "report", view: viewLedger },
   "configuracoes": { title: "Configurações", sub: "Categorias, integração, backup e auditoria", icon: "settings", view: viewSettings }
 };
 const NAV = [
   ["Principal", ["visao-geral", "lancamentos", "a-pagar-receber"]],
   ["Contas e cartões", ["contas", "cartoes"]],
   ["Planejamento", ["orcamento"]],
-  ["Análise", ["relatorios"]],
+  ["Análise", ["relatorios", "balancete"]],
   ["Sistema", ["configuracoes"]]
 ];
 
@@ -200,7 +202,8 @@ async function boot() {
       return;
     }
     document.body.dataset.auth = "in";
-    $("#me-name").textContent = user.displayName || user.email;
+    app.userName = user.displayName || user.email || "";
+    $("#me-name").textContent = app.userName;
     if (app.store) return;
     let firstLoad = true;
     app.store = createStore(fdb, user.uid, {

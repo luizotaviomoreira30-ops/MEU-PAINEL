@@ -387,3 +387,24 @@ button.r-item { width: 100%; border: 0; border-top: 1px solid var(--line); backg
 /* A disabled button with its reason written beside it */
 .btn-why { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .btn-why .hint { font-size: 12.5px; }
+/* Balancete */
+.tb-controls { display: grid; gap: 10px; }
+.tb-check { font-size: 13.5px; font-weight: 600 !important; }
+.tb-table { font-variant-numeric: tabular-nums; }
+.tb-table td.num, .tb-table th.r { white-space: nowrap; }
+.tb-table tr.tb-group td { font-weight: 800; background: var(--surface-2); }
+.tb-table tr.tb-sub td { font-weight: 700; }
+.tb-table tr.click { cursor: pointer; }
+.tb-table tr.click:hover td { background: var(--gold-soft); }
+.tb-table tfoot td, .tb-total td { font-weight: 800; border-top: 2px solid var(--ink); }
+.tb-table .code-inline { display: none; color: var(--muted); font-weight: 600; }
+.tb-problems { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.tb-ledger { width: min(820px, 100%); }
+.tb-ledger tr.click { cursor: pointer; }
+@media (max-width: 720px) {
+  /* The "Conta" column stays put while the numbers scroll sideways */
+  .tb-table th.code, .tb-table td.code { display: none; }
+  .tb-table .code-inline { display: inline; }
+  .tb-table th.name, .tb-table td.name { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 150px; max-width: 46vw; white-space: normal; box-shadow: 1px 0 0 var(--line); }
+  .tb-table tr.tb-group td.name { background: var(--surface-2); }
+}
