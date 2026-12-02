@@ -30,6 +30,8 @@
   --work-soft: #E2E8F9;
   --life: #C0503A;
   --life-soft: #F7E3DD;
+  --vora: #7B3FC4;
+  --vora-soft: #EEE4FA;
   --high: #C2362B;
   --high-soft: #F8E0DD;
   --mid: #A86D12;
@@ -55,7 +57,7 @@
   :root:not([data-theme="light"]) {
     --bg: #111513; --surface: #191E1B; --surface-2: #222824; --ink: #E6EBE7; --muted: #98A29C; --line: #2D3531;
     --accent: #62C2A2; --accent-ink: #0D1A15; --accent-soft: #1D3A30;
-    --work: #86A6F7; --work-soft: #1E2944; --life: #EF8D75; --life-soft: #432621;
+    --work: #86A6F7; --work-soft: #1E2944; --life: #EF8D75; --life-soft: #432621; --vora: #B993F2; --vora-soft: #2E2343;
     --high: #F2776C; --high-soft: #45211E; --mid: #E2AA4E; --mid-soft: #3D2F17; --low: #8D9690;
     --ok: #5EC68D; --ok-soft: #1B3527;
     --fin: #6F9BC8; --fin-soft: #1B2633;
@@ -67,7 +69,7 @@
 :root[data-theme="dark"] {
   --bg: #111513; --surface: #191E1B; --surface-2: #222824; --ink: #E6EBE7; --muted: #98A29C; --line: #2D3531;
   --accent: #62C2A2; --accent-ink: #0D1A15; --accent-soft: #1D3A30;
-  --work: #86A6F7; --work-soft: #1E2944; --life: #EF8D75; --life-soft: #432621;
+  --work: #86A6F7; --work-soft: #1E2944; --life: #EF8D75; --life-soft: #432621; --vora: #B993F2; --vora-soft: #2E2343;
   --high: #F2776C; --high-soft: #45211E; --mid: #E2AA4E; --mid-soft: #3D2F17; --low: #8D9690;
   --ok: #5EC68D; --ok-soft: #1B3527;
   --fin: #6F9BC8; --fin-soft: #1B2633;
@@ -134,6 +136,9 @@ p { margin: 0; }
 .seg { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: 3px; gap: 2px; }
 .seg button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; font-weight: 600; font-size: 13px; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+#area-seg button[data-area="vora"][aria-pressed="true"] { background: var(--vora); color: var(--surface); }
+#area-seg button[data-area="trabalho"][aria-pressed="true"] { background: var(--work); color: var(--surface); }
+#area-seg button[data-area="pessoal"][aria-pressed="true"] { background: var(--life); color: var(--surface); }
 .count { font-family: var(--f-data); font-size: 11px; background: var(--high-soft); color: var(--high); border-radius: 999px; padding: 1px 6px; font-weight: 500; }
 .bottomnav { display: none; }
 
@@ -258,6 +263,8 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .tl-row.life .tl-pill { background: var(--life-soft); }
 .tl-pill .pi { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--work); color: var(--surface); flex: none; }
 .tl-row.life .tl-pill .pi { background: var(--life); }
+.tl-row.vora .tl-dot, .tl-row.vora .tl-pill .pi { background: var(--vora); }
+.tl-row.vora .tl-pill { background: var(--vora-soft); }
 .tl-pill .pi svg { width: 16px; height: 16px; }
 .tl-pill .tt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ring { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 12px; color: var(--surface); flex: none; }
@@ -326,6 +333,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
 .chip.work { background: var(--work-soft); color: var(--work); }
 .chip.life { background: var(--life-soft); color: var(--life); }
+.chip.vora { background: var(--vora-soft); color: var(--vora); }
 .chip.high { background: var(--high-soft); color: var(--high); }
 .chip.mid { background: var(--mid-soft); color: var(--mid); }
 .chip.ok { background: var(--ok-soft); color: var(--ok); }
@@ -394,6 +402,7 @@ details[open] > summary::before { content: "▾ "; }
 .avatar { width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center; font-family: var(--f-display); font-weight: 700; font-size: 15px; }
 .avatar.work { background: var(--work-soft); color: var(--work); }
 .avatar.life { background: var(--life-soft); color: var(--life); }
+.avatar.vora { background: var(--vora-soft); color: var(--vora); }
 .person-name { border: 0; background: none; padding: 0; text-align: left; font-family: var(--f-display); font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
 .person-name:hover { color: var(--accent); }
 .person .co { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
@@ -414,6 +423,7 @@ details[open] > summary::before { content: "▾ "; }
 .bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
 .bar.life > span { background: var(--life); }
 .bar.work > span { background: var(--work); }
+.bar.vora > span { background: var(--vora); }
 .bar.thin { height: 6px; }
 .goal-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .amt { font-family: var(--f-data); font-size: 12px; color: var(--muted); }
@@ -437,6 +447,7 @@ details[open] > summary::before { content: "▾ "; }
 .split { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--surface-2); }
 .split .w { background: var(--work); }
 .split .p { background: var(--life); }
+.split .v { background: var(--vora); }
 
 /* Habits */
 .habit-grid { display: grid; gap: 0; }
@@ -624,6 +635,7 @@ body[data-auth="in"] .login { display: none; }
           <button type="button" class="link" id="signout" title="Sair da conta do Google">Sair</button>
           <div class="seg" role="group" aria-label="Filtrar por área" id="area-seg">
             <button type="button" data-area="tudo" aria-pressed="true">Tudo</button>
+            <button type="button" data-area="vora" aria-pressed="false">Vora</button>
             <button type="button" data-area="trabalho" aria-pressed="false">Trabalho</button>
             <button type="button" data-area="pessoal" aria-pressed="false">Pessoal</button>
           </div>
@@ -723,7 +735,9 @@ body[data-auth="in"] .login { display: none; }
   /* =========================================================
      Vocabulary
      ========================================================= */
-  const AREAS = { trabalho: "Trabalho", pessoal: "Pessoal" };
+  const AREAS = { vora: "Vora", trabalho: "Trabalho", pessoal: "Pessoal" };
+  const AREA_CLS = { vora: "vora", trabalho: "work", pessoal: "life" };   // classe de cor de cada área
+  const areaCls = a => AREA_CLS[a] || "work";
   const LIFE = [["saude", "Saúde"], ["financas", "Finanças"], ["carreira", "Carreira"], ["estudos", "Estudos"],
     ["mente", "Mente"], ["sono", "Sono"], ["espiritual", "Espiritual"], ["relacoes", "Relações"]];
   const LIFE_LABEL = Object.fromEntries(LIFE);
@@ -790,17 +804,35 @@ body[data-auth="in"] .login { display: none; }
     nota: '<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 12h8M8 16h6"/>',
     semana: '<path d="M4 20V11M10 20V5M16 20v-6M22 20H2"/>',
     trabalho: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
-    pessoal: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'
+    pessoal: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    vora: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'
   };
   const NAV_ICON = { hoje: "inicio" };
   const COL_PT = { tasks: "tarefas", contacts: "contatos", goals: "metas", events: "compromissos", habits: "hábitos",
     reviews: "revisões", notes: "anotações", cards: "quadro antigo", habitLog: "registro de hábitos",
     expenseMonths: "meses de gastos", expenses: "gastos", settings: "preferências", birthdays: "aniversários", shopping: "lista de compras", focusSessions: "sessões de foco" };
 
-  const areaChip = a => a ? h("span", { class: "chip " + (a === "pessoal" ? "life" : "work"), text: AREAS[a] || a }) : null;
+  const areaChip = a => a ? h("span", { class: "chip " + areaCls(a), text: AREAS[a] || a }) : null;
   const lifeChip = k => k && LIFE_LABEL[k] ? h("span", { class: "chip", text: LIFE_LABEL[k] }) : null;
-  const contactArea = c => PERSONAL_KINDS.has(c.kind) ? "pessoal" : "trabalho";
+  // Contato marcado com uma área usa ela; sem área, amigo e família são pessoais e o resto é trabalho.
+  const contactArea = c => AREAS[c.area] ? c.area : PERSONAL_KINDS.has(c.kind) ? "pessoal" : "trabalho";
   const isExample = s => /\(exemplo\)/i.test(s || "");
+  // Quanto foi para cada área: a barra colorida e o texto "2 Vora · 3 trabalho · 1 pessoal". Sem área conta como pessoal.
+  const AREA_SPLIT = { vora: "v", trabalho: "w", pessoal: "p" };
+  const areaOf = x => AREAS[x.area] ? x.area : "pessoal";
+  function countByArea(items, val = () => 1) {
+    const out = { vora: 0, trabalho: 0, pessoal: 0 };
+    for (const x of items) out[areaOf(x)] += val(x);
+    return out;
+  }
+  const splitText = (by, fmt = n => n) => Object.keys(AREAS).filter(a => by[a]).map(a => fmt(by[a]) + " " + (a === "vora" ? "Vora" : AREAS[a].toLowerCase())).join(" · ");
+  function splitBar(by, fmt) {
+    const tot = Object.keys(AREAS).reduce((n, a) => n + (by[a] || 0), 0);
+    return h("div", { class: "split", role: "img", "aria-label": splitText(by, fmt) },
+      Object.keys(AREAS).filter(a => by[a]).map(a => h("span", { class: AREA_SPLIT[a], style: "width:" + (by[a] / tot * 100) + "%" })));
+  }
+  // Semanas salvas guardam os números de trabalho, pessoal e (desde a Vora) vora.
+  const statsByArea = st => ({ vora: st.vora || 0, trabalho: st.work || 0, pessoal: st.personal || 0 });
 
   /* =========================================================
      State
@@ -1632,8 +1664,7 @@ body[data-auth="in"] .login { display: none; }
     }
     return {
       tasksDone: done.length,
-      work: done.filter(t => t.area === "trabalho").length,
-      personal: done.filter(t => t.area !== "trabalho").length,
+      ...(({ vora, trabalho, pessoal }) => ({ vora, work: trabalho, personal: pessoal }))(countByArea(done)),
       byLife,
       focusDone: focus.filter(t => taskStatus(t) === "feito").length,
       focusTotal: focus.length,
@@ -1666,7 +1697,7 @@ body[data-auth="in"] .login { display: none; }
   function statsBox(st) {
     return h("div", { class: "stat-box" },
       h("span", {}, h("strong", { text: plural(st.tasksDone, "tarefa concluída", "tarefas concluídas") }),
-        " · " + st.work + " de trabalho, " + st.personal + " pessoais"),
+        st.tasksDone ? " · " + splitText(statsByArea(st)) : ""),
       st.focusTotal ? h("span", { text: "Foco do dia cumprido: " + st.focusDone + " de " + st.focusTotal }) : null,
       st.habitsTarget ? h("span", { text: "Hábitos: " + st.habitsDone + " de " + st.habitsTarget + " na semana" }) : null,
       h("span", { text: plural(st.events, "compromisso", "compromissos") }),
@@ -1707,11 +1738,12 @@ body[data-auth="in"] .login { display: none; }
   function editContact(c) {
     openForm({
       title: c ? "Editar contato" : "Novo contato",
-      values: c || { kind: S.area === "pessoal" ? "amigo" : "cliente", stage: S.area === "pessoal" ? "" : "novo", lastContact: today() },
+      values: c ? { ...c, area: contactArea(c) } : { kind: S.area === "pessoal" ? "amigo" : "cliente", stage: S.area === "pessoal" ? "" : "novo", area: S.area !== "tudo" ? S.area : "trabalho", lastContact: today() },
       fields: [
         { key: "name", label: "Nome", required: true },
         { key: "company", label: "Empresa / relação" },
         { key: "kind", label: "Tipo", type: "select", options: Object.entries(KINDS) },
+        areaField,
         { key: "stage", label: "Etapa (negócios)", type: "select", options: [["", "Sem etapa"], ...STAGES] },
         { key: "phone", label: "Telefone / WhatsApp", type: "tel", inputmode: "tel" },
         { key: "email", label: "E-mail", type: "email" },
@@ -1722,6 +1754,8 @@ body[data-auth="in"] .login { display: none; }
         { key: "notes", label: "Anotações", type: "textarea", full: true }
       ],
       onSave: v => {
+        // A área só é guardada quando foge da regra do tipo (amigo e família = pessoal, o resto = trabalho), como num contato da Vora.
+        if (!(c && AREAS[c.area]) && v.area === contactArea({ kind: v.kind })) delete v.area;
         if (!c) return addDoc("contacts", { ...v, createdAt: Date.now() });
         const patch = changed(c, v);
         return Object.keys(patch).length ? updateDoc("contacts", c.id, patch) : true;
@@ -2077,12 +2111,12 @@ body[data-auth="in"] .login { display: none; }
     const agendaPanel = panel("Agenda de hoje", { icon: "agenda", action: linkBtn("+ Compromisso", () => editEvent()) },
       loadingOr("events", h("div", { style: "display:grid;gap:10px" },
         evToday.length ? h("div", { class: "tl" }, evToday.map(e => {
-          const passed = !!e.time && e.time < nowHM, life = e.area === "pessoal";
-          return h("div", { class: "tl-row" + (life ? " life" : "") },
+          const passed = !!e.time && e.time < nowHM, ar = AREAS[e.area] ? e.area : "trabalho";
+          return h("div", { class: "tl-row" + (ar === "trabalho" ? "" : " " + areaCls(ar)) },
             h("span", { class: "tl-time", text: e.time || "dia todo" }),
             h("span", { class: "tl-dot", "aria-hidden": "true" }),
             h("button", { class: "tl-pill", title: [e.title, e.place].filter(Boolean).join(" · "), onclick: () => editEvent(e) },
-              h("span", { class: "pi" }, icon(life ? "pessoal" : "trabalho")), h("span", { class: "tt", text: e.title })),
+              h("span", { class: "pi" }, icon(ar)), h("span", { class: "tt", text: e.title })),
             h("span", { class: "ring" + (passed ? " on" : ""), title: passed ? "Já passou" : "Ainda vai acontecer", "aria-label": passed ? "já passou" : "ainda vai acontecer", text: passed ? "✓" : "" }));
         })) : h("p", { class: "hint", text: "Nada marcado para hoje." }),
         tomorrowEv.length ? h("p", { class: "hint" }, "Amanhã: ", h("strong", { text: tomorrowEv[0].title }), tomorrowEv[0].time ? " às " + tomorrowEv[0].time : "", tomorrowEv.length > 1 ? " e mais " + (tomorrowEv.length - 1) : "")
@@ -2110,7 +2144,7 @@ body[data-auth="in"] .login { display: none; }
         const p = goalPct(g);
         return h("div", { class: "gp" },
           h("div", { class: "gp-top" }, h("button", { class: "nm", text: g.title, onclick: go("metas") }), h("span", { class: "pc", text: p + "%" })),
-          h("div", { class: "bar " + (g.area === "pessoal" ? "life" : "work"), role: "progressbar", "aria-valuenow": p, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": g.title },
+          h("div", { class: "bar " + areaCls(g.area), role: "progressbar", "aria-valuenow": p, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": g.title },
             h("span", { style: "width:" + p + "%" })),
           goalStale(g) ? h("span", { class: "chip mid", style: "justify-self:start", text: "Parada há " + goalIdleDays(g) + " dias" }) : null);
       })) : empty("Nenhuma meta ativa.", "Nova meta", () => editGoal())));
@@ -2133,7 +2167,7 @@ body[data-auth="in"] .login { display: none; }
 
     /* ---------- the week, people to call, notes ---------- */
     const st = weekStats(weekRange(0)), prev = weekStats(weekRange(-1));
-    const total = st.work + st.personal;
+    const byArea = statsByArea(st), total = st.tasksDone;
     const lifeTop = Object.entries(st.byLife).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const weekPanel = panel("Evolução da semana", { icon: "semana", sub: fmtRange(weekRange(0).start, weekRange(0).end), action: linkBtn("Ver evolução", go("evolucao")) },
       h("div", { class: "kpis" },
@@ -2151,9 +2185,8 @@ body[data-auth="in"] .login { display: none; }
           h("span", { class: "hint", text: "Semana passada: " + brlc(prev.spent) })) : null,
         h("div", { class: "kpi" },
           h("div", { class: "kpi-line" }, h("span", { class: "k", text: "Onde foi sua energia" }),
-            h("span", { class: "amt", text: total ? st.work + " trabalho · " + st.personal + " pessoal" : "—" })),
-          total ? h("div", { class: "split", role: "img", "aria-label": st.work + " tarefas de trabalho e " + st.personal + " pessoais" },
-            h("span", { class: "w", style: "width:" + (st.work / total * 100) + "%" }), h("span", { class: "p", style: "width:" + (st.personal / total * 100) + "%" }))
+            h("span", { class: "amt", text: total ? splitText(byArea) : "—" })),
+          total ? splitBar(byArea)
             : h("span", { class: "hint", text: "Aparece conforme você conclui tarefas." }),
           lifeTop.length ? h("div", { class: "chips" }, lifeTop.map(([k, n]) => h("span", { class: "chip", text: LIFE_LABEL[k] + " " + n }))) : null)));
 
@@ -2559,7 +2592,7 @@ body[data-auth="in"] .login { display: none; }
         h("p", { class: "hint", text: "Dica: o ▶ ao lado de cada tarefa também começa uma sessão. O painel apita no fim (deixe o som ligado)." }));
     }
     const todayS = focusInRange(t, t).sort((a, b) => b.start - a.start), weekS = focusInRange(wr.start, wr.end), lastW = weekRange(-1), prevS = focusInRange(lastW.start, lastW.end);
-    const work = sumMin(weekS.filter(s => s.area === "trabalho")), pers = sumMin(weekS) - work;
+    const focusBy = countByArea(weekS, s => Number(s.minutes) || 0);
     const byTitle = {}; for (const s of weekS) byTitle[s.title] = (byTitle[s.title] || 0) + (Number(s.minutes) || 0);
     const top = Object.entries(byTitle).sort((a, b) => b[1] - a[1]).slice(0, 6);
     const tot = sumMin(weekS);
@@ -2578,9 +2611,8 @@ body[data-auth="in"] .login { display: none; }
           tot ? h("div", { style: "display:grid;gap:12px" },
             h("div", { class: "kpi-line" }, h("span", { class: "k", text: "Foco na semana" }), h("span", { class: "v", text: fmtMin(tot) })),
             h("span", { class: "hint", text: "Semana passada: " + (sumMin(prevS) ? fmtMin(sumMin(prevS)) : "—") }),
-            h("div", { class: "split", role: "img", "aria-label": fmtMin(work) + " de trabalho e " + fmtMin(pers) + " pessoal" },
-              h("span", { class: "w", style: "width:" + (work / tot * 100) + "%" }), h("span", { class: "p", style: "width:" + (pers / tot * 100) + "%" })),
-            h("span", { class: "hint", text: fmtMin(work) + " trabalho · " + fmtMin(pers) + " pessoal" }),
+            splitBar(focusBy, fmtMin),
+            h("span", { class: "hint", text: splitText(focusBy, fmtMin) }),
             h("div", {}, top.map(([n, m]) => h("div", { class: "fin-line" }, h("span", { class: "t", text: n }), h("span", { class: "a", text: fmtMin(m) })))))
             : h("p", { class: "hint", text: "Conclua sessões para ver aqui quanto tempo foi para cada tarefa e área." })))
     ];
@@ -2812,7 +2844,7 @@ body[data-auth="in"] .login { display: none; }
       return h("button", { class: "day" + (d === t ? " is-today" : ""), title: "Novo compromisso em " + fmtShort(d), "aria-label": "Novo compromisso em " + fmtShort(d), onclick: () => editEvent(null, d) },
         h("span", { class: "wd", text: fmt(d, { weekday: "short" }) }),
         h("span", { class: "dn", text: dt.getDate() }),
-        h("span", { class: "dots" }, day.slice(0, 4).map(e => h("span", { class: "dot", style: "background:var(" + (e.area === "pessoal" ? "--life" : "--work") + ")" }))));
+        h("span", { class: "dots" }, day.slice(0, 4).map(e => h("span", { class: "dot", style: "background:var(--" + areaCls(e.area) + ")" }))));
     }));
     const upcoming = evs.filter(e => e.date >= t).sort((a, b) => (a.date + (a.time || "99")).localeCompare(b.date + (b.time || "99")));
     const byDate = new Map();
@@ -3061,7 +3093,7 @@ body[data-auth="in"] .login { display: none; }
         g.deadline ? h("span", { class: dueClass(g.deadline), text: "prazo " + rel(g.deadline) }) : null),
       h("div", { class: "goal" },
         h("div", { class: "goal-top" }, h("button", { class: "goal-name", text: g.title, onclick: () => editGoal(g) }), h("span", { class: "pct", text: p + "%" })),
-        h("div", { class: "bar " + (g.area === "pessoal" ? "life" : "work"), role: "progressbar", "aria-valuenow": p, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": g.title },
+        h("div", { class: "bar " + areaCls(g.area), role: "progressbar", "aria-valuenow": p, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": g.title },
           h("span", { style: "width:" + p + "%" })),
         h("div", { class: "goal-foot" },
           h("span", { class: "amt", text: num(g.current) + (g.unit ? " " + g.unit : "") + " · alvo " + num(g.target) + (b ? " · início " + num(b) : "") }),
@@ -3137,12 +3169,12 @@ body[data-auth="in"] .login { display: none; }
       if (c.birthday) { const [, m, d] = c.birthday.split("-"); bdayNext = t.slice(0, 4) + "-" + m + "-" + d; if (bdayNext < t) bdayNext = (Number(t.slice(0, 4)) + 1) + "-" + m + "-" + d; }
       return h("article", { class: "person" },
         h("div", { class: "person-top" },
-          h("div", { class: "avatar " + (area === "pessoal" ? "life" : "work"), "aria-hidden": "true", text: initials }),
+          h("div", { class: "avatar " + areaCls(area), "aria-hidden": "true", text: initials }),
           h("div", { style: "display:grid;gap:2px;min-width:0;flex:1" },
             h("button", { class: "person-name", text: c.name, onclick: () => editContact(c) }),
             c.company ? h("span", { class: "co", text: c.company }) : null),
           h("div", { class: "chips", style: "justify-content:flex-end" },
-            h("span", { class: "chip " + (area === "pessoal" ? "life" : "work"), text: KINDS[c.kind] || "Contato" }),
+            h("span", { class: "chip " + areaCls(area), text: KINDS[c.kind] || "Contato" }),
             c.stage ? h("span", { class: "chip " + (c.stage === "fechado" ? "ok" : c.stage === "proposta" ? "mid" : ""), text: STAGE_LABEL[c.stage] }) : null)),
         h("dl", { class: "kv" },
           c.phone ? [h("dt", { text: "Telefone" }), h("dd", {}, h("span", { class: "val", text: c.phone }), copyBtn(c.phone))] : null,
@@ -3547,7 +3579,7 @@ body[data-auth="in"] .login { display: none; }
         { type: "node", node: h("p", { class: "hint", text: "Escolha o período. O PDF é para ler e guardar; o Excel e o CSV trazem todos os lançamentos, um por linha, prontos para importar em outro programa." }) },
         { key: "from", label: "De (mês)", type: "month", required: true, placeholder: "AAAA-MM" },
         { key: "to", label: "Até (mês)", type: "month", required: true, placeholder: "AAAA-MM" },
-        { key: "area", label: "Área", type: "select", options: [["tudo", "Todas as áreas"], ["trabalho", "Trabalho"], ["pessoal", "Pessoal"]] },
+        { key: "area", label: "Área", type: "select", options: [["tudo", "Todas as áreas"], ...Object.entries(AREAS)] },
         { key: "format", label: "Formato", type: "select", options: [["pdf", "PDF (para ler e guardar)"], ["xlsx", "Excel (.xlsx)"], ["csv", "CSV (para importar em outro programa)"]] }
       ],
       onSave: async v => {
