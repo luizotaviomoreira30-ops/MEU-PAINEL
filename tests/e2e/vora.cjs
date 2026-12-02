@@ -81,4 +81,31 @@ suite('vora', async ({ ok, ctx, page, login, dbOf }) => {
   await q.click('#area-seg button[data-area="vora"]'); await wait(400);
   await q.evaluate(() => { location.hash = '#hoje'; }); await wait(500);
   await q.screenshot({ path: path.join(os.tmpdir(), 'vora-390.png') });
+
+  // The third area is each person's own project: someone else on the access list does not see "Vora".
+  const ANA = { sub: 'ana-vora-uid', email: 'ana.vora@gmail.com', email_verified: true, name: 'Ana Souza' };
+  await p.evaluate(e => firebase.firestore().doc('config/access').set({ emails: [e] }, { merge: true }), ANA.email); await wait(500);
+  const ca = await ctx(1280, 900); const a = await page(ca, PAINEL, 'ana: '); await login(a, ANA); await wait(800);
+  const aSeg = await a.$$eval('#area-seg button', b => b.filter(x => !x.hidden).map(x => x.textContent));
+  ok('amiga: seletor sem a Vora (Tudo · Trabalho · Pessoal)', aSeg.join('|') === 'Tudo|Trabalho|Pessoal', aSeg.join('|'));
+  await a.click('button:text("+ Nova tarefa")'); await wait(300);
+  const aOpts = await a.$$eval('.modal select#f-area option', o => o.map(x => x.textContent));
+  ok('amiga: nova tarefa só oferece Trabalho e Pessoal', aOpts.join('|') === 'Trabalho|Pessoal', aOpts.join('|'));
+  await a.keyboard.press('Escape'); await wait(200);
+  ok('amiga: captura rápida sem Vora', !(await a.$$eval('#cap-area option', o => o.map(x => x.value))).includes('vora'));
+  // she can name her own project in Preferências
+  await a.evaluate(() => { location.hash = '#evolucao'; }); await wait(800);
+  ok('amiga: campo do projeto pessoal vem vazio', (await a.$eval('#pref-project', e => e.value)) === '');
+  await a.fill('#pref-project', 'Ateliê'); await a.press('#pref-project', 'Tab'); await wait(1200);
+  const aSeg2 = await a.$$eval('#area-seg button', b => b.filter(x => !x.hidden).map(x => x.textContent));
+  ok('amiga: com nome, aparece o projeto dela', aSeg2.join('|') === 'Tudo|Ateliê|Trabalho|Pessoal', aSeg2.join('|'));
+  // owner still has Vora, and clearing the name hides it
+  await p.reload(); await wait(2500);
+  const lSeg = await p.$$eval('#area-seg button', b => b.filter(x => !x.hidden).map(x => x.textContent));
+  ok('dono continua com a Vora', lSeg.join('|') === 'Tudo|Vora|Trabalho|Pessoal', lSeg.join('|'));
+  await p.evaluate(() => { location.hash = '#evolucao'; }); await wait(800);
+  ok('dono: Preferências mostra "Vora"', (await p.$eval('#pref-project', e => e.value)) === 'Vora');
+  await p.fill('#pref-project', ''); await p.press('#pref-project', 'Tab'); await wait(1200);
+  const lSeg2 = await p.$$eval('#area-seg button', b => b.filter(x => !x.hidden).map(x => x.textContent));
+  ok('apagando o nome, a 3ª área some', lSeg2.join('|') === 'Tudo|Trabalho|Pessoal', lSeg2.join('|'));
 });

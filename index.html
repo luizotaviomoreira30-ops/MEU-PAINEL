@@ -735,6 +735,8 @@ body[data-auth="in"] .login { display: none; }
   /* =========================================================
      Vocabulary
      ========================================================= */
+  // Áreas. A terceira é o projeto pessoal de cada pessoa (chave interna "vora"): o nome vem de Evolução → Preferências,
+  // e sem nome ela não aparece. Por isso AREAS é refeito a cada desenho (syncAreas), mantendo a ordem do seletor.
   const AREAS = { vora: "Vora", trabalho: "Trabalho", pessoal: "Pessoal" };
   const AREA_CLS = { vora: "vora", trabalho: "work", pessoal: "life" };   // classe de cor de cada área
   const areaCls = a => AREA_CLS[a] || "work";
@@ -825,7 +827,7 @@ body[data-auth="in"] .login { display: none; }
     for (const x of items) out[areaOf(x)] += val(x);
     return out;
   }
-  const splitText = (by, fmt = n => n) => Object.keys(AREAS).filter(a => by[a]).map(a => fmt(by[a]) + " " + (a === "vora" ? "Vora" : AREAS[a].toLowerCase())).join(" · ");
+  const splitText = (by, fmt = n => n) => Object.keys(AREAS).filter(a => by[a]).map(a => fmt(by[a]) + " " + (a === "vora" ? AREAS[a] : AREAS[a].toLowerCase())).join(" · ");
   function splitBar(by, fmt) {
     const tot = Object.keys(AREAS).reduce((n, a) => n + (by[a] || 0), 0);
     return h("div", { class: "split", role: "img", "aria-label": splitText(by, fmt) },
@@ -1049,7 +1051,7 @@ body[data-auth="in"] .login { display: none; }
     const first = form.querySelector("input, select, textarea"); first && first.focus();
   }
 
-  const areaField = { key: "area", label: "Área", type: "select", options: Object.entries(AREAS) };
+  const areaField = { key: "area", label: "Área", type: "select", get options() { return Object.entries(AREAS); } };
   const lifeField = { key: "lifeArea", label: "Área da vida", type: "select", options: [["", "—"], ...LIFE] };
   const defaultArea = () => S.area !== "tudo" ? S.area : store.get("capArea", "pessoal");
 
@@ -3281,9 +3283,16 @@ body[data-auth="in"] .login { display: none; }
     const pc = h("input", { type: "checkbox", id: "pref-contacts", disabled: !db || busy("settings/prefs"),
       onchange: e => write(() => db.doc("settings/prefs").set({ showContacts: e.target.checked }, { merge: true }), "settings/prefs") });
     pc.checked = showContacts();
+    const pj = h("input", { type: "text", class: "field", id: "pref-project", "data-keep": "", maxlength: "20", placeholder: "Ex.: nome do seu projeto", disabled: !db || busy("settings/prefs"),
+      onchange: e => write(() => db.doc("settings/prefs").set({ projectArea: e.target.value.trim() }, { merge: true }), "settings/prefs") });
+    pj.value = projectName();
     out.push(h("section", { class: "panel" },
       h("div", { class: "panel-head" }, h("h2", { text: "Preferências" })),
-      h("label", { class: "check-label", for: "pref-contacts" }, pc, h("span", {}, "Mostrar Contatos no menu ", h("span", { class: "hint", text: "(desligado, seus contatos continuam guardados e no backup)" })))));
+      h("label", { class: "check-label", for: "pref-contacts" }, pc, h("span", {}, "Mostrar Contatos no menu ", h("span", { class: "hint", text: "(desligado, seus contatos continuam guardados e no backup)" }))),
+      h("div", { style: "display:grid;gap:6px;margin-top:12px" },
+        h("label", { for: "pref-project", style: "font-weight:600", text: "Projeto pessoal (3ª área no topo)" }),
+        pj,
+        h("span", { class: "hint", text: "Aparece no seletor ao lado de Trabalho e Pessoal, só para você. Deixe vazio para não usar." }))));
 
     out.push(accessPanel());
 
@@ -3663,6 +3672,17 @@ body[data-auth="in"] .login { display: none; }
   // Contacts stay saved but leave the menu unless you turn them back on (Evolução → Preferências).
   const prefs = () => byId("settings", "prefs") || {};
   const showContacts = () => prefs().showContacts === true;
+  // Projeto pessoal (3ª área): nome escolhido em Preferências; vazio = sem 3ª área. O dono começa com "Vora".
+  const projectName = () => { const n = prefs().projectArea; return typeof n === "string" ? n.trim().slice(0, 20) : S.owner ? "Vora" : ""; };
+  function syncAreas() {
+    const name = projectName(), cur = { ...AREAS };
+    for (const k of Object.keys(AREAS)) delete AREAS[k];
+    if (name) AREAS.vora = name;
+    AREAS.trabalho = cur.trabalho; AREAS.pessoal = cur.pessoal;
+    const b = document.querySelector('#area-seg button[data-area="vora"]');
+    if (b) { b.hidden = !name; b.textContent = name; }
+    if (!name && S.area === "vora") { S.area = "tudo"; store.set("area", S.area); }
+  }
   const navGroups = () => NAV_GROUPS.map(([g, keys]) => [g, keys.filter(k => k !== "contatos" || showContacts())]).filter(([, k]) => k.length);
   // With Meu Financeiro in use, the old Gastos tab is only the history kept here.
   const tabLabel = k => k === "gastos" && finMode() ? "Gastos antigos" : TAB_LABEL[k];
@@ -3701,6 +3721,7 @@ body[data-auth="in"] .login { display: none; }
     $("#me-name").textContent = S.name || "";
     $("#brand-who").textContent = (S.name || "").split(/\s+/)[0] || "";
     $("#me-initials").textContent = (S.name || "L").split(/\s+/).filter(w => /^\p{L}/u.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "L";
+    syncAreas();
     for (const b of document.querySelectorAll("#area-seg button")) b.setAttribute("aria-pressed", b.dataset.area === S.area ? "true" : "false");
     renderSaveState();
   }

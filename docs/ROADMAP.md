@@ -40,7 +40,7 @@ Estado real de cada parte. "Feito" = implementado, testado e publicado. Nada aqu
 - [x] Testes ponta a ponta guardados no repositório (`tests/e2e`)
 - [x] Mais de uma pessoa: lista de acesso gerenciada pelo dono (Evolução → Pessoas com acesso), dados separados por pessoa, nome tirado das telas
 - [x] Login com e-mail e senha nos dois apps: criar conta, confirmar e-mail, esqueci a senha
-- [x] Três áreas: Vora, Trabalho e Pessoal (seletor no topo com a cor de cada área; tarefas, agenda, metas, hábitos, anotações, gastos, foco e contatos)
+- [x] Três áreas: projeto pessoal (Vora), Trabalho e Pessoal (seletor no topo com a cor de cada área; tarefas, agenda, metas, hábitos, anotações, gastos, foco e contatos). O projeto é de cada pessoa: nome em Evolução → Preferências, vazio = não aparece
 - [x] Tela larga: Painel e Financeiro ocupam até 1760 px
 - [x] CLAUDE.md com as regras do projeto; "Resultado do mês" diz "mês zerado" com resultado zero; endereço inexistente no Financeiro volta para #/visao-geral
 
