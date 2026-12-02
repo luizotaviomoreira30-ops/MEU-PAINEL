@@ -105,7 +105,7 @@ export function viewCards(app, id) {
       h("a", { class: "btn", href: "#/importar?cartao=" + encodeURIComponent(sel.id), text: "Importar fatura" }),
       h("button", { class: "btn", type: "button", text: "+ Novo cartão", onclick: () => openCardForm(app) }),
       h("button", { class: "btn", type: "button", text: "Editar " + sel.name, onclick: () => openCardForm(app, sel) })),
-    h("div", { class: "acc-grid" }, cards.map(ccard)),
+    h("div", { class: "acc-grid cards-grid" }, cards.map(ccard)),
     h("div", { class: "kpis" },
       h("div", { class: "kpi" }, h("span", { class: "k" }, icon("card"), "Limite usado"), h("span", { class: "v", text: brl(l.used) }), h("span", { class: "d", text: "de " + brl(l.limit) + " · " + (l.limit ? Math.round(l.used / l.limit * 100) : 0) + "%" })),
       h("div", { class: "kpi" }, h("span", { class: "k" }, icon("wallet"), "Limite disponível"), h("span", { class: "v", text: brl(l.available) })),

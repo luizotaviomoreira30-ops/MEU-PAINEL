@@ -43,6 +43,16 @@ suite('cores', async ({ ok, ctx, page, login, dbOf }) => {
   // overview list uses the same colors; phone fits
   await p.goto(FIN + '#/visao-geral'); await wait(900);
   ok('Visão geral: contas com o círculo colorido', (await p.$$('.r-item .acc-badge')).length === 4);
+  // wide screen: the page uses the whole width and the account cards fill their row
+  const w = await ctx(1906, 900); const r = await page(w, FIN, 'largo: '); await login(r);
+  await r.goto(FIN + '#/contas'); await wait(900);
+  const edge = await r.evaluate(() => ({ main: document.querySelector('main').getBoundingClientRect().right, vw: innerWidth,
+    grid: document.querySelector('.acc-grid').getBoundingClientRect().right, last: Math.max(...[...document.querySelector('.acc-grid').children].map(e => e.getBoundingClientRect().right)) }));
+  ok('tela larga: o conteúdo vai até a margem direita', edge.vw - edge.main <= 40, JSON.stringify(edge));
+  ok('tela larga: os cartões de contas preenchem a linha', edge.grid - edge.last <= 1, JSON.stringify(edge));
+  await r.screenshot({ path: path.join(os.tmpdir(), 'cores-1906.png') });
+  await r.goto(FIN + '#/visao-geral'); await wait(1200);
+  await r.screenshot({ path: path.join(os.tmpdir(), 'visao-1906.png'), fullPage: true });
   const m = await ctx(390, 844); const q = await page(m, FIN, 'cel: '); await login(q);
   await q.goto(FIN + '#/contas'); await wait(900);
   ok('celular 390 px: sem rolagem lateral', (await q.evaluate(() => document.documentElement.scrollWidth)) <= 390);

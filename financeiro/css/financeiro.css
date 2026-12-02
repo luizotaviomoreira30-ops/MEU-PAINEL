@@ -112,7 +112,7 @@ body[data-auth="in"] .login { display: none; }
 .side-link { display: block; text-align: left; border: 0; background: none; color: var(--navy-muted); text-decoration: none; font-weight: 600; font-size: 13px; padding: 8px 12px; border-radius: 9px; }
 .side-link:hover { color: var(--navy-ink); background: rgba(255, 255, 255, .05); }
 .content { min-width: 0; padding-left: 32px; padding-right: max(32px, env(safe-area-inset-right, 0px)); }
-.top { display: flex; align-items: center; gap: 14px; padding-block: 24px 8px; max-width: 1280px; }
+.top { display: flex; align-items: center; gap: 14px; padding-block: 24px 8px; max-width: 1760px; }
 .top-title { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .top-title h1 { font-size: clamp(24px, 3vw, 32px); }
 .top-title p { color: var(--muted); font-size: 14px; }
@@ -120,7 +120,7 @@ body[data-auth="in"] .login { display: none; }
 .save-state { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .save-state.err { color: var(--neg); font-weight: 700; }
 .menu-btn { display: none; }
-main { display: grid; gap: 20px; padding-block: 16px 64px; max-width: 1280px; outline: none; }
+main { display: grid; gap: 20px; padding-block: 16px 64px; max-width: 1760px; outline: none; }
 .fab { display: none; }
 .scrim-nav { position: fixed; inset: 0; background: var(--scrim); z-index: 45; }
 
@@ -264,7 +264,8 @@ button.r-item { width: 100%; border: 0; border-top: 1px solid var(--line); backg
 .bar.l90 > span, .bar.l100 > span { background: var(--neg); }
 
 /* accounts and cards */
-.acc-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.acc-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.acc-grid.cards-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
 .acc { position: relative; overflow: hidden; border-radius: var(--r); padding: 22px 18px 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); display: grid; gap: 10px; text-align: left; color: var(--ink); min-width: 0; }
 /* Each account in its own color: a thick band on top, a light tint and a colored border */
 .acc { background: linear-gradient(180deg, color-mix(in srgb, var(--c, #173B5E) 13%, var(--surface)), var(--surface) 85%); border-color: color-mix(in srgb, var(--c, #173B5E) 40%, var(--line)); }
