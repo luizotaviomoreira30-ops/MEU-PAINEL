@@ -27,6 +27,9 @@ Documento vivo. Atualize a cada etapa. O estado de cada funcionalidade está em 
 
 O campo `area` (tarefas, compromissos, metas, hábitos, anotações, gastos, sessões de foco) vale `vora` (o projeto pessoal, qualquer que seja o nome), `trabalho` ou `pessoal`; sem área conta como pessoal. Contatos só guardam `area` quando ela foge da regra do tipo (amigo e família = pessoal, o resto = trabalho), por exemplo um cliente da Vora. A revisão semanal guarda em `stats` os números `work`, `personal` e, desde a Vora, `vora`.
 
+### Contas a pagar e receber (painel)
+A tela `#/a-pagar-receber` (`financeiro/js/views/bills.js`) usa `payables` do `fincore` e agrupa com funções puras, também no `fincore`: `payablesByDay`, `payablesByWeek` (semanas de segunda a domingo, `weekStartIso`) e `payablesByCategory` (faturas de cartão num grupo só). O calendário cobre semanas inteiras do período (no máximo 6) e a cor de cada dia vai de clara a escura conforme o valor. Gráficos e totais são do que está previsto e aparecem marcados como estimativa. Nada é gravado por essa tela além do "Paguei"/"Recebi" que já existia.
+
 ### Problemas e limites encontrados
 1. **Tudo em um arquivo só.** O Painel funciona, mas cresce mal. Código novo vai em módulos; o Painel será dividido aos poucos, sem quebrar.
 2. **Gastos do Painel não são contabilidade.** Não há contas com saldo, transferências, faturas de cartão ou separação entre previsto e realizado. Por isso o Meu Financeiro precisa de um modelo próprio, e não de uma adaptação da aba Gastos.

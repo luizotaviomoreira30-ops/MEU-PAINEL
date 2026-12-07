@@ -18,6 +18,7 @@ Estado real de cada parte. "Feito" = implementado, testado e publicado. Nada aqu
 - [x] Orçamento por categoria com níveis 50/75/90/100%
 - [x] Ajustes de tela: um só "+ Lançamento", dica no Transferir desativado, comparativo do orçamento a partir do primeiro mês com dados
 - [x] Contas a pagar e receber: vencidas, próximos dias, faturas em aberto, "Paguei"/"Recebi", saldo estimado depois dos pagamentos
+- [x] Contas a pagar em painel: "Vence esta semana", calendário de vencimentos colorido pelo valor (clique mostra o dia), saídas por semana (ou mês) e totais por categoria
 - [x] Emprestei dinheiro: valor a receber por pessoa, devoluções combinadas, "Recebi" abate sozinho (o que passar vira receita), "Dar como perdido"
 - [x] Relatórios com exportação CSV, Excel e PDF
 - [x] Abre sem internet e sempre carrega a versão nova quando há internet (service worker `financeiro/sw.js`)

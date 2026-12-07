@@ -1,6 +1,7 @@
 // Bills to pay and to receive: planned entries and card invoices, by due date.
 import * as F from "../../../shared/fincore.js";
-import { h, icon, brl, fmtDay, today, addDaysIso, plural, emptyState } from "../ui.js";
+import { h, icon, brl, fmtDay, today, addDaysIso, plural, emptyState, monthLabel } from "../ui.js";
+import { groupedBars } from "../charts.js";
 import { live, activeAccounts, activeCards, categoryName, whereLabel } from "../domain.js";
 import { openTxnForm, settle } from "./txnForm.js";
 
@@ -8,6 +9,10 @@ const PERIODS = [
   ["7", "7 dias"], ["30", "30 dias"], ["mes", "Este mês"], ["prox", "Próximo mês"], ["12m", "12 meses"]
 ];
 const TYPES = [["todas", "Tudo"], ["pagar", "A pagar"], ["receber", "A receber"]];
+const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+// "1,2 mil" / "420": short amounts that fit a calendar cell.
+const short = cents => { const v = cents / 100; return v >= 1000 ? (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil" : Math.round(v).toLocaleString("pt-BR"); };
+const ddmm = iso => iso.slice(8, 10) + "/" + iso.slice(5, 7);
 
 function range(period, t) {
   const mk = t.slice(0, 7);
@@ -38,8 +43,10 @@ export function viewBills(app) {
   const kpi = (label, ic, value, detail, cls = "") => h("div", { class: "kpi " + cls },
     h("span", { class: "k" }, icon(ic), label), h("span", { class: "v", text: value }), detail ? h("span", { class: "d", text: detail }) : null);
   const count = (arr, type) => arr.filter(x => x.type === type).length;
-  const kpis = h("div", { class: "kpis four" },
+  const week = F.payables(txns, cards, t, { from: t, to: addDaysIso(t, 6) }).filter(x => x.type === "pagar");
+  const kpis = h("div", { class: "kpis five" },
     kpi("A pagar", "down", brl(aheadT.pay), plural(count(ahead, "pagar"), "conta", "contas") + " · " + periodLabel),
+    kpi("Vence esta semana", "calendar", brl(week.reduce((n, x) => n + x.amount, 0)), week.length ? plural(week.length, "conta", "contas") + " · " + ddmm(t) + " a " + ddmm(addDaysIso(t, 6)) : "nada nos próximos 7 dias"),
     kpi("A receber", "up", brl(aheadT.receive), plural(count(ahead, "receber"), "valor", "valores") + " · " + periodLabel),
     kpi("Vencido", "alert", brl(lateT.pay), lateT.pay || lateT.receive
       ? [lateT.pay ? plural(count(late, "pagar"), "conta atrasada", "contas atrasadas") : null, lateT.receive ? brl(lateT.receive) + " a receber em atraso" : null].filter(Boolean).join(" · ")
@@ -97,9 +104,72 @@ export function viewBills(app) {
   const soon = aheadShown.filter(x => x.due <= weekEnd), later = aheadShown.filter(x => x.due > weekEnd);
   const noData = !txns.length && !cards.length;
 
+  /* ---------- dashboard: calendar, week bars, categories (what is planned = estimate) ---------- */
+  const dashType = ui.type === "receber" ? "receber" : "pagar";
+  const out = dashType === "pagar";
+  // Calendar: whole weeks from the start of the period, at most 6 weeks.
+  const calFrom = F.weekStartIso(from), calLast = [to, F.addDaysIsoUTC(calFrom, 41)].sort()[0];
+  const calTo = F.addDaysIsoUTC(F.weekStartIso(calLast), 6);
+  const byDay = F.payablesByDay(ahead.concat(late.filter(x => x.due >= calFrom)), dashType);
+  const maxDay = Math.max(1, ...Object.values(byDay));
+  const days = [];
+  for (let d = calFrom; d <= calTo; d = F.addDaysIsoUTC(d, 1)) days.push(d);
+  const level = v => !v ? 0 : Math.min(4, 1 + Math.floor(v / maxDay * 3.999));
+  const cell = d => {
+    const v = byDay[d] || 0, inRange = d >= from && d <= to, sel = ui.day === d;
+    const label = (d.slice(8) === "01" || d === calFrom ? ddmm(d) : String(Number(d.slice(8))));
+    return h("button", { type: "button", class: "cal-d lv" + level(v) + (d === t ? " today" : "") + (inRange ? "" : " out") + (d < t ? " past" : "") + (sel ? " sel" : ""),
+      "aria-pressed": sel ? "true" : "false", disabled: !v,
+      title: fmtDay(d) + (v ? " · " + brl(v) : ""), "aria-label": fmtDay(d) + (v ? ", " + (out ? "a pagar " : "a receber ") + brl(v) : ", nada"),
+      onclick: () => { ui.day = sel ? null : d; app.render(); } },
+      h("span", { class: "n" }, label, d === t ? h("b", { class: "hj", text: " hoje" }) : null),
+      v ? h("span", { class: "v" }, h("span", { class: "rs", text: "R$ " }), short(v)) : null);
+  };
+  const calendar = h("section", { class: "card cal-card" },
+    h("div", { class: "card-head" }, h("h2", { text: "Calendário de vencimentos" }), h("span", { class: "sub", text: "quanto mais escuro, mais " + (out ? "sai" : "entra") })),
+    h("div", { class: "cal" + (out ? "" : " in") }, WEEKDAYS.map(w => h("span", { class: "cal-w", text: w })), days.map(cell)));
+
+  // Bars: by week (or by month in the 12-month view); the heaviest one stands out.
+  let bars;
+  if (ui.period === "12m") {
+    const months = [];
+    for (let i = 0; i < 12; i++) months.push(F.addMonths(t.slice(0, 7), i));
+    const vals = months.map(mk => ahead.filter(x => x.type === dashType && x.due.slice(0, 7) === mk).reduce((n, x) => n + x.amount, 0));
+    bars = { labels: months.map(mk => monthLabel(mk, true)), values: vals };
+  } else {
+    const wk = F.payablesByWeek(ahead, dashType, from, to);
+    bars = { labels: wk.map(w => "sem. " + ddmm(w.start)), values: wk.map(w => w.amount) };
+  }
+  const peak = bars.values.indexOf(Math.max(...bars.values));
+  const barsCard = h("section", { class: "card" },
+    h("div", { class: "card-head" }, h("h2", { text: (out ? "Saídas" : "Entradas") + (ui.period === "12m" ? " por mês" : " por semana") }), h("span", { class: "sub", text: "previsto · estimativa" })),
+    bars.values.some(Boolean) ? groupedBars({ labels: bars.labels, series: [{ name: out ? "A pagar" : "A receber", color: out ? "var(--chart-1)" : "var(--pos)", values: bars.values }], height: 220, width: innerWidth < 560 ? 420 : innerWidth < 1000 ? 640 : 1100, highlight: peak })
+      : h("p", { class: "hint", text: "Nada " + (out ? "a pagar" : "a receber") + " em " + periodLabel + "." }));
+
+  // Categories, as horizontal bars.
+  const cats = F.payablesByCategory(ahead, dashType);
+  const catTotal = cats.reduce((n, c) => n + c.amount, 0), catMax = Math.max(1, ...cats.map(c => c.amount));
+  const catName = k => k === "fatura" ? "Faturas de cartão" : k ? categoryName(st, k) : "Sem categoria";
+  const catCard = h("section", { class: "card" },
+    h("div", { class: "card-head" }, h("h2", { text: "Por categoria" }), h("span", { class: "sub", text: periodLabel })),
+    cats.length ? h("div", { class: "cat-bars" },
+      cats.slice(0, 7).map((c, i) => h("div", { class: "cb" + (i === 0 ? " top" : "") },
+        h("span", { class: "nm", text: catName(c.key) }), h("span", { class: "am", text: brl(c.amount) }),
+        h("span", { class: "tr" }, h("i", { style: { width: Math.max(2, c.amount / catMax * 100) + "%" } })))),
+      h("span", { class: "hint", text: "Total: " + brl(catTotal) + " em " + plural(cats.reduce((n, c) => n + c.count, 0), "conta", "contas") + (cats.length > 7 ? " (" + (cats.length - 7) + " categorias menores não aparecem)" : "") }))
+      : h("p", { class: "hint", text: "Sem contas no período." }));
+  const dayItems = ui.day ? lateShown.concat(aheadShown).filter(x => x.due === ui.day) : [];
+  const dayCard = ui.day && dayItems.length ? h("section", { class: "card" },
+    h("div", { class: "card-head" }, h("h2", { text: "Vence em " + fmtDay(ui.day) }),
+      h("button", { type: "button", class: "btn small", text: "Fechar", onclick: () => { ui.day = null; app.render(); } })),
+    h("div", { class: "rows" }, dayItems.map(row))) : null;
+  const dash = noData || (!late.length && !ahead.length) ? null : h("div", { class: "bills-dash" }, calendar, catCard, barsCard);
+
   return [
     toolbar,
     kpis,
+    dash,
+    dayCard,
     noData ? h("section", { class: "card" }, emptyState("Cadastre suas contas e lance o que tem para pagar ou receber, marcando como previsto. Contas fixas e faturas aparecem aqui sozinhas.", "Nova conta a pagar", () => newBill("despesa")))
       : !lateShown.length && !aheadShown.length ? h("section", { class: "card" }, h("p", { class: "hint", text: "Nada " + (ui.type === "receber" ? "a receber" : ui.type === "pagar" ? "a pagar" : "a pagar ou a receber") + " em " + periodLabel + ". Use + Conta a pagar para lançar um boleto ou uma conta que ainda vai vencer." })) : null,
     section("Vencidas", lateShown, [lateShown.some(x => x.type === "pagar") ? "a pagar " + brl(lateShown.filter(x => x.type === "pagar").reduce((s, x) => s + x.amount, 0)) : null, lateShown.some(x => x.type === "receber") ? "a receber " + brl(lateShown.filter(x => x.type === "receber").reduce((s, x) => s + x.amount, 0)) : null].filter(Boolean).join(" · ")),

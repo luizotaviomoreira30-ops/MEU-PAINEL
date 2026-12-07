@@ -387,6 +387,47 @@ button.r-item { width: 100%; border: 0; border-top: 1px solid var(--line); backg
   .bill .row-actions { flex-basis: 100%; padding-left: 48px; justify-content: flex-start; }
 }
 
+/* Painel de vencimentos: calendário, saídas por semana, categorias */
+.kpis.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1300px) { .kpis.five { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .kpis.five { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpis.five .kpi:last-child { grid-column: 1 / -1; } }
+.bills-dash { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-areas: "cal cat" "bars bars"; }
+.bills-dash > .cal-card { grid-area: cal; }
+.bills-dash > :nth-child(2) { grid-area: cat; }
+.bills-dash > :nth-child(3) { grid-area: bars; }
+@media (max-width: 1000px) { .bills-dash { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cal" "bars" "cat"; } }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px;
+  --lv1: color-mix(in srgb, var(--info) 18%, var(--surface)); --lv2: color-mix(in srgb, var(--info) 38%, var(--surface));
+  --lv3: color-mix(in srgb, var(--info) 75%, var(--surface)); --lv4: var(--info); }
+.cal.in { --lv1: color-mix(in srgb, var(--pos) 18%, var(--surface)); --lv2: color-mix(in srgb, var(--pos) 38%, var(--surface));
+  --lv3: color-mix(in srgb, var(--pos) 75%, var(--surface)); --lv4: var(--pos); }
+.cal-w { font-size: 11.5px; color: var(--muted); text-align: center; font-weight: 600; }
+.cal-d { display: grid; align-content: space-between; gap: 2px; min-height: 56px; padding: 6px 7px; border-radius: 9px; border: 1.5px solid transparent;
+  background: var(--surface-2, var(--bg)); color: var(--ink); text-align: left; font: inherit; cursor: pointer; min-width: 0; }
+.cal-d:disabled { cursor: default; }
+.cal-d .n { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.cal-d .n .hj { font-weight: 700; color: var(--info); }
+.cal-d .v { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-d.lv1 { background: var(--lv1); } .cal-d.lv2 { background: var(--lv2); }
+.cal-d.lv3 { background: var(--lv3); color: var(--surface); } .cal-d.lv4 { background: var(--lv4); color: var(--surface); }
+.cal-d.lv3 .n, .cal-d.lv4 .n, .cal-d.lv3 .n .hj, .cal-d.lv4 .n .hj { color: color-mix(in srgb, var(--surface) 85%, transparent); }
+.cal-d.today { border-color: var(--info); }
+.cal-d.out { opacity: .4; }
+.cal-d.sel { outline: 3px solid var(--gold); outline-offset: 1px; }
+.cal-d:not(:disabled):hover { filter: brightness(.96); }
+@media (max-width: 560px) {
+  .cal { gap: 4px; } .cal-d { min-height: 42px; padding: 4px 3px; }
+  .cal-d .v { font-size: 9.5px; text-overflow: clip; letter-spacing: -.2px; } .cal-d .v .rs, .cal-d .n .hj { display: none; }
+}
+.cat-bars { display: grid; gap: 12px; }
+.cat-bars .cb { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; align-items: baseline; }
+.cat-bars .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.cat-bars .am { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 14px; }
+.cat-bars .tr { grid-column: 1 / -1; height: 7px; border-radius: 999px; background: var(--surface-2, var(--bg)); overflow: hidden; }
+.cat-bars .tr i { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--info) 55%, var(--surface)); }
+.cat-bars .cb.top .nm, .cat-bars .cb.top .am { color: var(--info); font-weight: 700; }
+.cat-bars .cb.top .tr i { background: var(--info); }
+
 /* Valores a receber */
 .loan-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); min-width: 0; }
 .rows > .loan-row:first-child { border-top: 0; }

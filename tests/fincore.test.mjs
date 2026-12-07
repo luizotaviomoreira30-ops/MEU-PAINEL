@@ -456,3 +456,24 @@ test("importar: já importado, já existe, previsto correspondente e lançamento
   const buy = F.importTxn({ line: { date: "2026-11-05", amount: -1250, memo: "Padaria" }, choice: { kind: "despesa" }, target: { cardId: "roxo" }, accounts, cards: impCtx.cards, meta });
   assert.deepEqual([buy.kind, buy.cardId, buy.invoice, buy.amount], ["despesa", "roxo", "2026-12", 1250]);
 });
+
+test("a pagar: totais por dia, por semana (segunda a domingo) e por categoria", () => {
+  assert.equal(F.weekStartIso("2026-12-07"), "2026-12-07");   // segunda
+  assert.equal(F.weekStartIso("2026-12-13"), "2026-12-07");   // domingo fica na semana que começou na segunda
+  assert.equal(F.weekStartIso("2027-01-01"), "2026-12-28");   // virada de ano
+  assert.equal(F.addDaysIsoUTC("2026-12-28", 7), "2027-01-04");
+  const items = [
+    { type: "pagar", due: "2026-12-08", amount: 10000, txn: { categoryId: "luz" } },
+    { type: "pagar", due: "2026-12-08", amount: 5000, txn: { categoryId: "agua" } },
+    { type: "pagar", due: "2026-12-15", amount: 30000, invoice: { id: "x" } },
+    { type: "pagar", due: "2026-12-16", amount: 2000, txn: { categoryId: "luz" } },
+    { type: "pagar", due: "2026-12-17", amount: 1000, txn: {} },
+    { type: "receber", due: "2026-12-10", amount: 300000, txn: { categoryId: "sal" } }
+  ];
+  assert.deepEqual(F.payablesByDay(items, "pagar"), { "2026-12-08": 15000, "2026-12-15": 30000, "2026-12-16": 2000, "2026-12-17": 1000 });
+  assert.deepEqual(F.payablesByDay(items, "receber"), { "2026-12-10": 300000 });
+  assert.deepEqual(F.payablesByWeek(items, "pagar", "2026-12-09", "2026-12-27"),
+    [{ start: "2026-12-07", amount: 15000 }, { start: "2026-12-14", amount: 33000 }, { start: "2026-12-21", amount: 0 }]);
+  assert.deepEqual(F.payablesByCategory(items, "pagar"), [
+    { key: "fatura", amount: 30000, count: 1 }, { key: "luz", amount: 12000, count: 2 }, { key: "agua", amount: 5000, count: 1 }, { key: "", amount: 1000, count: 1 }]);
+});

@@ -223,6 +223,48 @@ export function payables(txns, cards, today, { from = "0000-01-01", to = "9999-1
   }
   return out.sort((a, b) => a.due.localeCompare(b.due) || a.type.localeCompare(b.type));
 }
+/* ---------------- bills dashboard ---------------- */
+// Monday of the week of a date (AAAA-MM-DD), and a date n days later. Pure date math, no time zone.
+export function weekStartIso(iso) {
+  const d = new Date(iso + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+  return d.toISOString().slice(0, 10);
+}
+export function addDaysIsoUTC(iso, n) {
+  const d = new Date(iso + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+// Totals of one type ("pagar" or "receber") by due date: { "2026-12-10": cents }.
+export function payablesByDay(items, type) {
+  const out = {};
+  for (const x of items) if (x.type === type) out[x.due] = (out[x.due] || 0) + x.amount;
+  return out;
+}
+// Totals by week (Monday start) for every week from `from` to `to`, empty weeks included: [{ start, amount }].
+export function payablesByWeek(items, type, from, to) {
+  const out = [];
+  for (let w = weekStartIso(from); w <= to; w = addDaysIsoUTC(w, 7)) out.push({ start: w, amount: 0 });
+  for (const x of items) {
+    if (x.type !== type) continue;
+    const slot = out.find(o => o.start === weekStartIso(x.due));
+    if (slot) slot.amount += x.amount;
+  }
+  return out;
+}
+// Totals by category, largest first. Card invoices are one group ("fatura"); no category is "".
+export function payablesByCategory(items, type) {
+  const map = new Map();
+  for (const x of items) {
+    if (x.type !== type) continue;
+    const key = x.invoice ? "fatura" : (x.txn && x.txn.categoryId) || "";
+    const cur = map.get(key) || { key, amount: 0, count: 0 };
+    cur.amount += x.amount; cur.count++;
+    map.set(key, cur);
+  }
+  return [...map.values()].sort((a, b) => b.amount - a.amount || a.key.localeCompare(b.key));
+}
+
 /* ---------------- money lent to someone ---------------- */
 // How a payment received from someone who owes you is applied. Up to what is owed, it pays the planned
 // repayments in date order (a fully covered one is marked as received, a partly covered one is reduced) and

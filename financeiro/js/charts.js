@@ -9,12 +9,12 @@ const niceMax = v => {
 };
 
 // Grouped bars: labels on X, one bar per series. series: [{ name, color, values[] }]
-export function groupedBars({ labels, series, height = 220, highlight = -1 }) {
-  const W = 640, H = height, L = 56, R = 8, T = 10, B = 26;
+export function groupedBars({ labels, series, height = 220, highlight = -1, width = 640 }) {
+  const W = width, H = height, L = 56, R = 8, T = 10, B = 26;
   const max = niceMax(Math.max(1, ...series.flatMap(x => x.values)));
   const y = v => T + (H - T - B) * (1 - v / max);
   const groupW = (W - L - R) / labels.length;
-  const barW = Math.min(26, (groupW - 12) / series.length);
+  const barW = Math.min(W > 900 ? 64 : 26, (groupW - 12) / series.length);
   const ticks = [0, .25, .5, .75, 1].map(f => max * f);
   return h("div", { style: { display: "grid", gap: "10px" } },
     s("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": series.map(x => x.name + ": " + x.values.map(brl).join(", ")).join("; ") },
