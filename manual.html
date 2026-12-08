@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Manual · Meu Painel</title>
+<meta name="theme-color" content="#1E5F4E">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Manual de uso: página estática, sem login, nas cores do Meu Painel. */
+:root {
+  --bg: #F1F3EF; --surface: #FFFFFF; --surface-2: #E8EBE5; --ink: #18201C; --muted: #5C6660; --line: #D6DBD3;
+  --accent: #1E5F4E; --accent-soft: #D9EAE3; --fin: #173B5E; --fin-soft: #E6ECF3; --gold: #B8862F;
+  --warn: #A86D12; --warn-soft: #F6EAD3;
+  --f-display: "Familjen Grotesk", system-ui, sans-serif; --f-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111513; --surface: #191E1B; --surface-2: #222824; --ink: #E6EBE7; --muted: #98A29C; --line: #2D3531;
+    --accent: #62C2A2; --accent-soft: #1D3A30; --fin: #7FB0E3; --fin-soft: #1B2633; --gold: #E2B566; --warn: #E2AA4E; --warn-soft: #3D2F17;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--f-body); -webkit-text-size-adjust: 100%; }
+a { color: var(--accent); }
+h1, h2, h3 { font-family: var(--f-display); line-height: 1.2; margin: 0; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 28px 16px 64px; display: grid; gap: 28px; grid-template-columns: 240px minmax(0, 1fr); align-items: start; }
+header.hero { grid-column: 1 / -1; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.mark { width: 52px; height: 52px; border-radius: 15px; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+.mark svg { width: 28px; height: 28px; }
+.hero h1 { font-size: 30px; }
+.hero p { margin: 2px 0 0; color: var(--muted); }
+.hero .go { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.fin { background: var(--fin); border-color: var(--fin); color: #fff; }
+nav.toc { position: sticky; top: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 2px; font-size: 14px; }
+nav.toc b { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 8px 6px 4px; }
+nav.toc b:first-child { margin-top: 0; }
+nav.toc a { color: var(--ink); text-decoration: none; padding: 5px 8px; border-radius: 8px; }
+nav.toc a:hover { background: var(--surface-2); }
+main { display: grid; gap: 18px; min-width: 0; }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px 22px 18px; min-width: 0; }
+section h2 { font-size: 22px; display: flex; align-items: center; gap: 10px; }
+section h2 .n { width: 30px; height: 30px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 15px; flex: none; }
+section.fin h2 .n { background: var(--fin-soft); color: var(--fin); }
+section h3 { font-size: 17px; margin-top: 18px; }
+section p, section li { color: var(--ink); }
+section ul, section ol { padding-left: 22px; margin: 8px 0; }
+section li { margin: 4px 0; }
+.lead { color: var(--muted); margin-top: 6px; }
+.path { font-weight: 700; }
+.tip, .warn { border-radius: 12px; padding: 12px 14px; margin: 12px 0 4px; font-size: 15px; }
+.tip { background: var(--accent-soft); }
+.warn { background: var(--warn-soft); }
+.tip b, .warn b { display: block; margin-bottom: 2px; }
+.faq details { border-top: 1px solid var(--line); padding: 12px 0; }
+.faq details:first-of-type { border-top: 0; }
+.faq summary { cursor: pointer; font-weight: 700; list-style: none; display: flex; gap: 8px; }
+.faq summary::before { content: "+"; color: var(--accent); font-weight: 700; width: 14px; flex: none; }
+.faq details[open] summary::before { content: "−"; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq details > div { padding: 6px 0 0 22px; }
+kbd { font: 600 13px var(--f-body); background: var(--surface-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--bg); }
+.card b { display: block; }
+.card span { color: var(--muted); font-size: 14.5px; }
+footer { grid-column: 1 / -1; color: var(--muted); font-size: 14px; text-align: center; }
+@media (max-width: 860px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); }
+  nav.toc { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  nav.toc b { grid-column: 1 / -1; }
+  .hero .go { margin-left: 0; }
+}
+@media (max-width: 520px) {
+  section { padding: 18px 16px 14px; }
+  .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .hero h1 { font-size: 26px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    <div>
+      <h1>Manual do Meu Painel</h1>
+      <p>Como entrar, usar o Painel e o Meu Financeiro, e o que fazer quando algo não funciona.</p>
+    </div>
+    <div class="go">
+      <a class="btn primary" href="./">Abrir o Meu Painel</a>
+      <a class="btn fin" href="./financeiro/">Abrir o Meu Financeiro</a>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="Neste manual">
+    <b>Começar</b>
+    <a href="#entrar">1. Entrar pela primeira vez</a>
+    <a href="#celular">2. Usar no celular</a>
+    <b>Meu Painel</b>
+    <a href="#painel">3. O Painel por dentro</a>
+    <a href="#areas">4. Áreas: Trabalho, Pessoal e projeto</a>
+    <a href="#rotina">5. Tarefas, agenda e foco</a>
+    <a href="#metas">6. Metas, hábitos e evolução</a>
+    <a href="#vida">7. Compras e aniversários</a>
+    <b>Meu Financeiro</b>
+    <a href="#fin">8. Primeiros passos</a>
+    <a href="#lancar">9. Lançar receitas e gastos</a>
+    <a href="#pagar">10. Contas a pagar e receber</a>
+    <a href="#extrato">11. Importar extrato do banco</a>
+    <b>Ajustes</b>
+    <a href="#config">12. Configurações e backup</a>
+    <a href="#problemas">13. Problemas e soluções</a>
+  </nav>
+
+  <main>
+    <section id="entrar">
+      <h2><span class="n">1</span>Entrar pela primeira vez</h2>
+      <p class="lead">O Meu Painel é particular: só entra quem foi liberado pelo dono.</p>
+      <ol>
+        <li><b>Peça a liberação.</b> Mande para o dono do painel o e-mail que você vai usar. Ele libera em <span class="path">Configurações → Pessoas com acesso</span>.</li>
+        <li><b>Abra o Meu Painel</b> e escolha uma das formas de entrar:
+          <ul>
+            <li><b>Entrar com Google:</b> escolha a conta Google do e-mail liberado. É o caminho mais simples.</li>
+            <li><b>E-mail e senha:</b> toque em <b>Criar conta com e-mail</b>, informe seu nome, o e-mail liberado e uma senha. Você recebe um e-mail de confirmação: abra o link dele e volte ao painel.</li>
+          </ul>
+        </li>
+        <li><b>Pronto.</b> Você cai no seu próprio Painel, que começa vazio. O mesmo login vale para o Meu Financeiro.</li>
+      </ol>
+      <div class="tip"><b>Seus dados são só seus</b>Cada pessoa tem um Painel e um Financeiro separados. Pelo app, ninguém vê o que é seu e você não vê o dos outros.</div>
+      <div class="warn"><b>Esqueceu a senha?</b>Na tela de entrar, toque em <b>Esqueci a senha</b>, digite o e-mail e siga o link que chegar (olhe também o spam).</div>
+    </section>
+
+    <section id="celular">
+      <h2><span class="n">2</span>Usar no celular como aplicativo</h2>
+      <p class="lead">Dá para colocar o ícone na tela inicial e abrir como um app, sem barra do navegador.</p>
+      <div class="grid2">
+        <div class="card"><b>iPhone (Safari)</b><span>Abra o painel, toque em <b>Compartilhar</b> (quadrado com seta) e em <b>Adicionar à Tela de Início</b>.</span></div>
+        <div class="card"><b>Android (Chrome)</b><span>Abra o painel, toque no menu <b>⋮</b> e em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</span></div>
+      </div>
+      <p>Faça o mesmo com o Meu Financeiro se quiser um ícone para ele também. No celular, a barra de baixo tem as seções do dia a dia e o botão <b>Mais</b> abre todas as outras.</p>
+    </section>
+
+    <section id="painel">
+      <h2><span class="n">3</span>O Painel por dentro</h2>
+      <p class="lead">A primeira tela (<b>Início</b>) junta o que importa hoje.</p>
+      <ul>
+        <li><b>Cartões do topo:</b> tarefas de hoje, atrasadas, compromissos, hábitos, metas e gastos do mês. Toque num cartão para ir à seção dele.</li>
+        <li><b>Captura rápida:</b> escolha <b>Tarefa</b>, <b>Compromisso</b>, <b>Gasto</b> ou <b>Anotação</b>, escreva e toque em <b>Adicionar</b>. Leva segundos.</li>
+        <li><b>Agenda de hoje</b>, <b>Tarefas</b>, <b>Progresso das metas</b>, <b>Hábitos da semana</b>, <b>Resumo financeiro</b> e <b>Evolução da semana</b> aparecem logo abaixo.</li>
+      </ul>
+      <p>O menu (na lateral no computador; em <b>Mais</b> no celular) é dividido em Organização, Desenvolvimento, Vida pessoal, Financeiro e Sistema.</p>
+    </section>
+
+    <section id="areas">
+      <h2><span class="n">4</span>Áreas: Trabalho, Pessoal e seu projeto</h2>
+      <p>No topo fica o seletor <b>Tudo · Trabalho · Pessoal</b>. Ao escolher uma área, o Painel inteiro mostra só o que é dela; <b>Tudo</b> mostra tudo junto. O botão escolhido fica colorido para você saber onde está.</p>
+      <ul>
+        <li>Cada tarefa, compromisso, meta, hábito, anotação e gasto tem uma área. Ao criar algo com uma área escolhida no topo, ele já vem com ela.</li>
+        <li><b>Projeto pessoal:</b> você pode ter uma 3ª área com o nome que quiser (um negócio, um projeto). Ative em <span class="path">Configurações → Preferências → Projeto pessoal</span>. Deixe vazio para não usar.</li>
+      </ul>
+    </section>
+
+    <section id="rotina">
+      <h2><span class="n">5</span>Tarefas, agenda e foco</h2>
+      <h3>Tarefas</h3>
+      <ul>
+        <li>Crie em <b>+ Nova tarefa</b> ou pela captura rápida. Dá para pôr prazo, prioridade e área da vida.</li>
+        <li>Veja em lista ou em quadro (<b>Algum dia · A fazer · Fazendo · Feito</b>). No quadro, arraste a tarefa de uma coluna para outra.</li>
+        <li><b>Foco do dia:</b> toque na ⭐ de até 3 tarefas para dizer o que é mais importante hoje.</li>
+      </ul>
+      <h3>Agenda</h3>
+      <p>Compromissos com data, hora e local. O de hoje aparece no Início, numa linha do tempo.</p>
+      <h3>Modo foco</h3>
+      <p>Um cronômetro (25, 50, 90 minutos ou o tempo que quiser) para trabalhar numa tarefa sem distração. Toque no ▶ ao lado da tarefa para começar. Cada sessão fica registrada e aparece em "Onde foi seu tempo". Deixe o som ligado para ouvir o aviso no fim.</p>
+    </section>
+
+    <section id="metas">
+      <h2><span class="n">6</span>Metas, hábitos e evolução</h2>
+      <ul>
+        <li><b>Metas:</b> diga de onde parte, aonde quer chegar e atualize o valor atual. Meta sem atualização há 14 dias aparece como <b>parada</b>.</li>
+        <li><b>Hábitos</b> (em Evolução): marque os dias em que fez. Dá para definir quantas vezes por semana.</li>
+        <li><b>Revisão semanal</b> (em Evolução): no domingo, o painel lembra de registrar conquistas, pendências e prioridades da próxima semana.</li>
+      </ul>
+    </section>
+
+    <section id="vida">
+      <h2><span class="n">7</span>Compras e aniversários</h2>
+      <ul>
+        <li><b>Lista de compras:</b> adicione os itens, marque o que já está no carrinho e toque em <b>Finalizar compra</b> para lançar a compra como um gasto só.</li>
+        <li><b>Aniversários:</b> cadastre as datas; o painel avisa no dia, mostra os próximos 30 dias e pode criar a tarefa de comprar o presente.</li>
+        <li><b>Contatos</b> ficam escondidos no começo. Para mostrar no menu: <span class="path">Configurações → Preferências</span>.</li>
+      </ul>
+    </section>
+
+    <section id="fin" class="fin">
+      <h2><span class="n">8</span>Meu Financeiro: primeiros passos</h2>
+      <p class="lead">Abra pelo menu do Painel (<b>Meu Financeiro ↗</b>). Faça estes cadastros uma vez:</p>
+      <ol>
+        <li><b>Contas:</b> em <b>Contas → + Nova conta</b>, cadastre cada conta de banco, poupança e carteira, com o <b>saldo inicial</b> (o saldo de hoje no banco).</li>
+        <li><b>Cartões:</b> em <b>Cartões</b>, cadastre cada cartão de crédito com limite, dia de fechamento e dia de vencimento.</li>
+        <li><b>Categorias:</b> já vêm prontas. Para criar ou mudar, vá em <b>Configurações</b>.</li>
+      </ol>
+      <div class="tip"><b>O saldo é calculado</b>O saldo de cada conta é o saldo inicial mais tudo que entrou e menos tudo que saiu. Se ficar diferente do banco, use <b>Ajustar saldo</b> no extrato da conta.</div>
+    </section>
+
+    <section id="lancar" class="fin">
+      <h2><span class="n">9</span>Lançar receitas e gastos</h2>
+      <ul>
+        <li>Toque em <b>+ Lançamento</b> (no topo ou no botão redondo). Escolha o tipo: <b>Despesa</b>, <b>Receita</b> ou <b>Transferência</b> entre suas contas.</li>
+        <li>Informe valor, data, descrição, categoria e de onde saiu (a conta ou o cartão).</li>
+        <li><b>Pago / Recebido</b> é o que já aconteceu. <b>A pagar / A receber</b> é o que ainda vai acontecer e não mexe no saldo até você confirmar.</li>
+        <li>Compra parcelada no cartão: informe o número de parcelas e cada uma vai para a fatura certa.</li>
+        <li>Depois que você cadastra uma conta no Financeiro, os gastos anotados na captura rápida do Painel também entram nele.</li>
+      </ul>
+    </section>
+
+    <section id="pagar" class="fin">
+      <h2><span class="n">10</span>Contas a pagar e receber</h2>
+      <p>Mostra o que vence, o que está atrasado e o que vai entrar, com cartões de resumo, um calendário (quanto mais escuro o dia, mais dinheiro sai), as saídas por semana e os totais por categoria.</p>
+      <ul>
+        <li>Lance boletos e contas futuras em <b>+ Conta a pagar</b> (ou <b>+ Conta a receber</b>).</li>
+        <li>Quando pagar, toque em <b>Paguei</b>; quando receber, em <b>Recebi</b>. Nada é pago sozinho: o botão só registra o que você já fez.</li>
+        <li>Toque num dia do calendário para ver o que vence nele.</li>
+      </ul>
+      <div class="tip"><b>Valores do futuro são estimativa</b>Tudo que ainda vai acontecer aparece marcado como previsto ou estimativa, porque pode mudar.</div>
+    </section>
+
+    <section id="extrato" class="fin">
+      <h2><span class="n">11</span>Importar extrato do banco</h2>
+      <ol>
+        <li>No app do banco, baixe o extrato em <b>OFX</b> (melhor) ou <b>CSV</b>.</li>
+        <li>No Financeiro, abra a conta (ou o cartão) e toque em <b>Importar extrato</b>. Escolha o arquivo.</li>
+        <li>Confira a lista: cada linha vem com tipo e categoria sugeridos. Linhas que já existem chegam desmarcadas, e contas a pagar do mesmo valor são marcadas como pagas em vez de duplicar.</li>
+        <li>Toque em <b>Importar</b>. Se algo sair errado, dá para <b>desfazer</b> a importação inteira.</li>
+      </ol>
+    </section>
+
+    <section id="config">
+      <h2><span class="n">12</span>Configurações e backup</h2>
+      <ul>
+        <li><b>Painel → Configurações:</b> preferências (mostrar Contatos, nome do projeto pessoal), pessoas com acesso (só o dono vê) e backup.</li>
+        <li><b>Backup:</b> <b>Exportar backup</b> baixa um arquivo com seus dados. Guarde no Drive de vez em quando. <b>Importar backup</b> só acrescenta o que estiver faltando, nunca apaga nada.</li>
+        <li><b>Financeiro → Configurações:</b> seu nome, categorias, o que o Painel mostra do Financeiro, backup e o histórico de alterações.</li>
+      </ul>
+      <div class="tip"><b>Nada some de verdade</b>Quando você exclui algo, ele sai da tela, mas o registro fica guardado e aparece no histórico de alterações.</div>
+    </section>
+
+    <section id="problemas" class="faq">
+      <h2><span class="n">13</span>Problemas e soluções</h2>
+      <details open>
+        <summary>"Ainda não foi liberada" ao entrar</summary>
+        <div>O e-mail com que você entrou não está na lista. Confira se escolheu a conta certa (o mesmo e-mail que mandou para o dono). Se estiver certo, peça para ele liberar em <span class="path">Configurações → Pessoas com acesso</span> e recarregue a página.</div>
+      </details>
+      <details>
+        <summary>"Confirme o seu e-mail para continuar"</summary>
+        <div>Quem cria conta com e-mail e senha precisa abrir o link de confirmação que chega por e-mail (veja o spam e a aba Promoções). Depois, recarregue o painel.</div>
+      </details>
+      <details>
+        <summary>Não lembro a senha</summary>
+        <div>Na tela de entrar, toque em <b>Esqueci a senha</b>. Se você entra com Google, não existe senha do painel: use <b>Entrar com Google</b>.</div>
+      </details>
+      <details>
+        <summary>Uma novidade não apareceu / a tela parece antiga</summary>
+        <div>No computador, aperte <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> (no Mac, <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>). No celular, feche o app ou a aba e abra de novo. Mudanças podem levar até 10 minutos para chegar.</div>
+      </details>
+      <details>
+        <summary>"Sem conexão" ou "Não foi possível carregar"</summary>
+        <div>Verifique a internet e recarregue. O Financeiro abre mesmo sem internet com o que já estava salvo, e envia o que você lançou quando a conexão voltar.</div>
+      </details>
+      <details>
+        <summary>Meu painel está vazio / sumiram meus dados</summary>
+        <div>Veja se entrou com a conta certa: cada e-mail tem um painel separado. Confira também o seletor de área no topo: escolha <b>Tudo</b> para ver todas as áreas.</div>
+      </details>
+      <details>
+        <summary>O saldo não bate com o do banco</summary>
+        <div>Confira se há lançamentos marcados como <b>A pagar</b> que já foram pagos (use <b>Paguei</b>) e se o saldo inicial da conta está certo. Para acertar de vez, abra a conta e use <b>Ajustar saldo</b>.</div>
+      </details>
+      <details>
+        <summary>Lancei algo errado</summary>
+        <div>Toque no lançamento para editar ou excluir. Importou um extrato errado? Abra <b>Importar extrato</b> e use <b>Desfazer</b> na importação.</div>
+      </details>
+      <details>
+        <summary>Ainda não resolveu</summary>
+        <div>Fale com o dono do painel e diga o que aparece na tela (uma foto da tela ajuda muito).</div>
+      </details>
+    </section>
+  </main>
+
+  <footer>Meu Painel + Meu Financeiro</footer>
+</div>
+</body>
+</html>

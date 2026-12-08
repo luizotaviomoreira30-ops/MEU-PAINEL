@@ -44,6 +44,7 @@ Estado real de cada parte. "Feito" = implementado, testado e publicado. Nada aqu
 - [x] Três áreas: projeto pessoal (Vora), Trabalho e Pessoal (seletor no topo com a cor de cada área; tarefas, agenda, metas, hábitos, anotações, gastos, foco e contatos). O projeto é de cada pessoa: nome em Configurações → Preferências, vazio = não aparece
 - [x] Tela larga: Painel e Financeiro ocupam até 1760 px
 - [x] Seção Configurações no Painel (menu Sistema): preferências, pessoas com acesso e backup saíram de Evolução
+- [x] Manual de uso (`manual.html`, abre sem login): passo a passo do Painel e do Financeiro e "Problemas e soluções"; link na tela de entrar dos dois apps e em Configurações
 - [x] CLAUDE.md com as regras do projeto; "Resultado do mês" diz "mês zerado" com resultado zero; endereço inexistente no Financeiro volta para #/visao-geral
 
 ## Pendente (próximas etapas)

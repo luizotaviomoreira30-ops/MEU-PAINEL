@@ -177,6 +177,7 @@ export function viewSettings(app) {
           h("span", { class: "hint", id: "backup-age", text: backupAgeText(backupAge(app)) + " Guarde o arquivo no seu Drive." }))),
       h("section", { class: "card" },
         h("div", { class: "card-head" }, h("h2", { text: "Trilha de auditoria" }), h("span", { class: "sub", text: "últimas 40 alterações" })),
-        audit))
+        audit)),
+    h("p", { class: "hint" }, "Dúvidas sobre como usar? ", h("a", { class: "link", href: "../manual.html#fin", target: "_blank", rel: "noopener", text: "Abra o manual" }), ".")
   ];
 }

@@ -52,6 +52,7 @@ PostgreSQL exigiria um servidor próprio (ou Supabase), uma API autenticada, nov
 ### Estrutura de pastas
 ```
 index.html                 Meu Painel (será modularizado aos poucos)
+manual.html                manual de uso, página estática sem login (link nas telas de entrar e em Configurações)
 shared/
   firebase-config.js       configuração pública do Firebase e e-mail autorizado
   fincore.js               regras financeiras puras (sem Firebase), usadas pelos dois apps e pelos testes

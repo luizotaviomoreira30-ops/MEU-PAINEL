@@ -17,11 +17,15 @@ Precisa estar ativado no console do Firebase: **Authentication → Método de lo
 ## Regras do banco
 `firestore.rules` precisa estar publicado no console do Firebase: **Firestore Database → Regras**, colar o arquivo inteiro e clicar em **Publicar**. Sempre que esse arquivo mudar, repita.
 
+## Manual
+`manual.html` (no site: `/manual.html`) explica como entrar e usar os dois apps, com uma parte de problemas e soluções. Abre sem login; dá para mandar o link para quem estiver com dificuldade. Também aparece em **Precisa de ajuda?** na tela de entrar e em **Configurações**.
+
 ## Backup
 No painel: **Configurações → Exportar backup** baixa um `.json` com os seus dados. **Importar backup** traz de volta o que estiver faltando, sem apagar nada.
 
 ## Arquivos
 - `index.html`: o Meu Painel inteiro (HTML, CSS e JavaScript).
+- `manual.html`: manual de uso.
 - `financeiro/`: o Meu Financeiro (módulos em `js/`).
 - `shared/`: regras financeiras (`fincore.js`) e configuração do Firebase, usadas pelos dois.
 - `tests/`: testes das regras financeiras (`npm test`) e de ponta a ponta (`tests/e2e`).

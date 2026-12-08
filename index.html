@@ -585,6 +585,8 @@ details[open] > summary::before { content: "▾ "; }
 .login-card .brand-mark { width: 52px; height: 52px; border-radius: 15px; justify-self: center; box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--accent) 60%, transparent); }
 .login-card .brand-mark svg { width: 28px; height: 28px; }
 .login-card .tagline { font-size: 13px; margin-top: -8px; }
+.help-link { color: var(--accent); font-weight: 600; font-size: 14px; text-decoration: none; }
+.help-link:hover { text-decoration: underline; }
 .login-card h1 { font-size: 26px; }
 .login-card p { color: var(--muted); font-size: 15px; }
 .login-card .btn { justify-content: center; padding: 12px 16px; font-size: 15px; }
@@ -628,6 +630,7 @@ body[data-auth="in"] .login { display: none; }
     <div class="pw-box" id="pw-box" hidden></div>
     <div class="pw-box" id="verify-box" hidden></div>
     <button type="button" class="btn" id="logout-btn" hidden>Sair desta conta</button>
+    <a class="help-link" href="manual.html">Precisa de ajuda? Veja o manual</a>
   </div>
 </section>
 <div class="shell">
@@ -3320,6 +3323,10 @@ body[data-auth="in"] .login { display: none; }
         h("span", { class: "hint", text: "Aparece no seletor ao lado de Trabalho e Pessoal, só para você. Deixe vazio para não usar." }))));
 
     out.push(accessPanel());
+    out.push(h("section", { class: "panel" },
+      h("div", { class: "panel-head" }, h("h2", { text: "Ajuda" })),
+      h("p", { class: "hint", text: "Manual com o passo a passo para entrar, usar o Painel e o Financeiro, e o que fazer quando algo não funciona. Dá para mandar o link para quem você liberou." }),
+      h("div", { class: "filters" }, h("a", { class: "btn", href: "manual.html", target: "_blank", rel: "noopener", style: "text-decoration:none", text: "Abrir o manual" }))));
 
     // Backup
     const lastBackup = store.get("lastBackup", "");
