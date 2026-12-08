@@ -11,7 +11,8 @@ suite('novos', async ({ ok, ctx, page, login, dbOf }) => {
   ok('Vida pessoal tem Compras e Aniversários', menu.includes('Lista de compras') && menu.includes('Aniversários'));
   ok('Modo foco em Organização', menu.includes('Modo foco'));
   ok('Contatos fora do menu', !menu.includes('Contatos'));
-  await go('evolucao');
+  ok('Configurações no menu (Sistema)', menu.includes('Configurações'));
+  await go('configuracoes');
   await p.check('#pref-contacts'); await wait(1200);
   ok('Preferências: mostrar Contatos volta o item', (await txt(p, '#tabs')).includes('Contatos'));
   await p.uncheck('#pref-contacts'); await wait(1200);

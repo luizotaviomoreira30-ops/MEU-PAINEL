@@ -17,9 +17,9 @@ Documento vivo. Atualize a cada etapa. O estado de cada funcionalidade está em 
 
 ### Funcionalidades do Meu Painel (preservar)
 - Visão geral: 4 cartões, captura rápida, agenda em linha do tempo, tarefas com foco do dia, progresso das metas, hábitos da semana, sua semana, falar com, anotações.
-- Áreas: Trabalho, Pessoal e um projeto pessoal opcional de cada pessoa (o do Luiz é a Vora). O seletor do topo filtra o Painel inteiro. O nome do projeto fica em Evolução → Preferências (`settings/prefs.projectArea`); vazio = sem 3ª área. Sem esse campo, o dono começa com "Vora" e as outras pessoas sem 3ª área.
+- Áreas: Trabalho, Pessoal e um projeto pessoal opcional de cada pessoa (o do Luiz é a Vora). O seletor do topo filtra o Painel inteiro. O nome do projeto fica em Configurações → Preferências (`settings/prefs.projectArea`); vazio = sem 3ª área. Sem esse campo, o dono começa com "Vora" e as outras pessoas sem 3ª área.
 - Tarefas: lista e quadro, status, prioridade, área da vida, prazo, foco do dia (até 3), filtros e busca.
-- Agenda, Metas (com histórico e meta parada), Contatos (CRM com funil), Evolução (hábitos, revisão semanal, roda da vida, backup e importação).
+- Agenda, Metas (com histórico e meta parada), Contatos (CRM com funil), Evolução (hábitos, revisão semanal, roda da vida), Configurações (preferências, pessoas com acesso, backup e importação).
 - Gastos: entradas e saídas, banco, forma de pagamento, parcelas, fixos, limite do mês, gráficos, categorias próprias, relatório PDF/Excel/CSV.
 
 ### Dados no Firestore (todos em `users/{uid}/`)

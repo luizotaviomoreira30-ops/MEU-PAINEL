@@ -735,7 +735,7 @@ body[data-auth="in"] .login { display: none; }
   /* =========================================================
      Vocabulary
      ========================================================= */
-  // Áreas. A terceira é o projeto pessoal de cada pessoa (chave interna "vora"): o nome vem de Evolução → Preferências,
+  // Áreas. A terceira é o projeto pessoal de cada pessoa (chave interna "vora"): o nome vem de Configurações → Preferências,
   // e sem nome ela não aparece. Por isso AREAS é refeito a cada desenho (syncAreas), mantendo a ordem do seletor.
   const AREAS = { vora: "Vora", trabalho: "Trabalho", pessoal: "Pessoal" };
   const AREA_CLS = { vora: "vora", trabalho: "work", pessoal: "life" };   // classe de cor de cada área
@@ -774,12 +774,13 @@ body[data-auth="in"] .login { display: none; }
   const INCOME_LABEL = Object.fromEntries(INCOME_CATS);
   const TABS = [
     ["hoje", "Painel inicial"], ["tarefas", "Tarefas"], ["agenda", "Agenda"], ["foco", "Modo foco"], ["metas", "Metas"], ["evolucao", "Evolução"],
-    ["compras", "Lista de compras"], ["aniversarios", "Aniversários"], ["contatos", "Contatos"], ["financeiro", "Resumo financeiro"], ["gastos", "Gastos"]
+    ["compras", "Lista de compras"], ["aniversarios", "Aniversários"], ["contatos", "Contatos"], ["financeiro", "Resumo financeiro"], ["gastos", "Gastos"],
+    ["configuracoes", "Configurações"]
   ];
   // The side menu groups the sections; the phone's bottom bar keeps the daily ones.
   const NAV_GROUPS = [
     ["Visão geral", ["hoje"]], ["Organização", ["tarefas", "agenda", "foco"]], ["Desenvolvimento", ["metas", "evolucao"]],
-    ["Vida pessoal", ["compras", "aniversarios", "contatos"]], ["Financeiro", ["financeiro", "gastos"]]
+    ["Vida pessoal", ["compras", "aniversarios", "contatos"]], ["Financeiro", ["financeiro", "gastos"]], ["Sistema", ["configuracoes"]]
   ];
   // The phone's bottom bar: the daily sections, and "Mais" opens the rest.
   const BOTTOM_TABS = ["hoje", "tarefas", "agenda", "compras", "financeiro"];
@@ -793,6 +794,7 @@ body[data-auth="in"] .login { display: none; }
     metas: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     contatos: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.7 3 2.5 3.5 5.2"/>',
     evolucao: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    configuracoes: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     gastos: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M15.5 15h2.5"/><path d="M6 6l9.5-3 1.2 3"/>',
     financeiro: '<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M16 13h2"/><path d="M3 10h18"/>',
     foco: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9.5 2.5h5"/>',
@@ -3279,6 +3281,12 @@ body[data-auth="in"] .login { display: none; }
       h("div", { class: "list" }, older.map(r => h("div", { class: "row" }, details("rev-" + r.id, fmtRange(r.start, r.end) + " · " + (r.stats ? plural(r.stats.tasksDone, "tarefa", "tarefas") : ""),
         h("div", { style: "display:grid;gap:8px;margin-top:8px" }, reviewSummary(r, false), h("button", { class: "btn small", style: "justify-self:start", text: "Editar", onclick: () => editReview(r.start) })), "row-title"))))));
 
+    return out;
+  }
+  // Configurações: preferências, quem tem acesso (só o dono vê) e backup.
+  function viewConfiguracoes() {
+    const out = [h("div", { class: "view-head" },
+      h("div", {}, h("h2", { text: "Configurações" }), h("p", { text: "Preferências, pessoas com acesso e backup dos seus dados." })))];
     // Preferences
     const pc = h("input", { type: "checkbox", id: "pref-contacts", disabled: !db || busy("settings/prefs"),
       onchange: e => write(() => db.doc("settings/prefs").set({ showContacts: e.target.checked }, { merge: true }), "settings/prefs") });
@@ -3669,7 +3677,7 @@ body[data-auth="in"] .login { display: none; }
     return el;
   }
   const TAB_LABEL = Object.fromEntries(TABS);
-  // Contacts stay saved but leave the menu unless you turn them back on (Evolução → Preferências).
+  // Contacts stay saved but leave the menu unless you turn them back on (Configurações → Preferências).
   const prefs = () => byId("settings", "prefs") || {};
   const showContacts = () => prefs().showContacts === true;
   // Projeto pessoal (3ª área): nome escolhido em Preferências; vazio = sem 3ª área. O dono começa com "Vora".
@@ -3726,7 +3734,7 @@ body[data-auth="in"] .login { display: none; }
     renderSaveState();
   }
   const VIEWS = { hoje: viewHoje, tarefas: viewTarefas, agenda: viewAgenda, gastos: viewGastos, financeiro: viewFinanceiro,
-    foco: viewFoco, compras: viewCompras, aniversarios: viewAniversarios, metas: viewMetas, contatos: viewContatos, evolucao: viewEvolucao };
+    foco: viewFoco, compras: viewCompras, aniversarios: viewAniversarios, metas: viewMetas, contatos: viewContatos, evolucao: viewEvolucao, configuracoes: viewConfiguracoes };
   function render() {
     // Keep typed text and focus across re-renders.
     const keep = {};

@@ -6,7 +6,7 @@ Painel pessoal (tarefas, foco, agenda, metas, hábitos, aniversários, lista de 
 - **Dados:** Firebase do projeto `meu-paniel` (Firestore). Cada pessoa tem a própria pasta `users/<uid>/…`.
 - **Login:** conta Google ou e-mail e senha (o e-mail precisa ser confirmado pelo link que o Firebase envia). Quem pode entrar:
   - o dono (e-mail definido em `firestore.rules` e em `shared/firebase-config.js`);
-  - as pessoas que o dono liberar no painel, em **Evolução → Pessoas com acesso** (lista guardada em `config/access`).
+  - as pessoas que o dono liberar no painel, em **Configurações → Pessoas com acesso** (lista guardada em `config/access`).
 - Ninguém lê os dados de outra pessoa, nem o dono. Remover alguém tira o acesso, mas não apaga os dados dessa pessoa.
 
 O código é público, mas os dados não: as regras do Firestore conferem o login em cada leitura e gravação.
@@ -18,7 +18,7 @@ Precisa estar ativado no console do Firebase: **Authentication → Método de lo
 `firestore.rules` precisa estar publicado no console do Firebase: **Firestore Database → Regras**, colar o arquivo inteiro e clicar em **Publicar**. Sempre que esse arquivo mudar, repita.
 
 ## Backup
-No painel: **Evolução → Exportar backup** baixa um `.json` com os seus dados. **Importar backup** traz de volta o que estiver faltando, sem apagar nada.
+No painel: **Configurações → Exportar backup** baixa um `.json` com os seus dados. **Importar backup** traz de volta o que estiver faltando, sem apagar nada.
 
 ## Arquivos
 - `index.html`: o Meu Painel inteiro (HTML, CSS e JavaScript).

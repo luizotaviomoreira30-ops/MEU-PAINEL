@@ -36,13 +36,14 @@ Estado real de cada parte. "Feito" = implementado, testado e publicado. Nada aqu
 - [x] Aniversários: lista própria, aviso no dia, próximos 30 dias, idade, lembrete de presente como tarefa
 - [x] Modo foco: cronômetro por tarefa (25/50/90 ou personalizado), pausa, registro das sessões, "onde foi seu tempo" e tempo de foco na semana
 - [x] Lista de compras: itens, carrinho, finalizar lançando um gasto só (no Financeiro, ou em Gastos se ainda não houver contas)
-- [x] Contatos fora do menu por padrão (dados guardados; Evolução → Preferências mostra de novo)
+- [x] Contatos fora do menu por padrão (dados guardados; Configurações → Preferências mostra de novo)
 - [x] Celular: barra com Início, Tarefas, Agenda, Compras, Finanças e "Mais" com todas as seções
 - [x] Testes ponta a ponta guardados no repositório (`tests/e2e`)
-- [x] Mais de uma pessoa: lista de acesso gerenciada pelo dono (Evolução → Pessoas com acesso), dados separados por pessoa, nome tirado das telas
+- [x] Mais de uma pessoa: lista de acesso gerenciada pelo dono (Configurações → Pessoas com acesso), dados separados por pessoa, nome tirado das telas
 - [x] Login com e-mail e senha nos dois apps: criar conta, confirmar e-mail, esqueci a senha
-- [x] Três áreas: projeto pessoal (Vora), Trabalho e Pessoal (seletor no topo com a cor de cada área; tarefas, agenda, metas, hábitos, anotações, gastos, foco e contatos). O projeto é de cada pessoa: nome em Evolução → Preferências, vazio = não aparece
+- [x] Três áreas: projeto pessoal (Vora), Trabalho e Pessoal (seletor no topo com a cor de cada área; tarefas, agenda, metas, hábitos, anotações, gastos, foco e contatos). O projeto é de cada pessoa: nome em Configurações → Preferências, vazio = não aparece
 - [x] Tela larga: Painel e Financeiro ocupam até 1760 px
+- [x] Seção Configurações no Painel (menu Sistema): preferências, pessoas com acesso e backup saíram de Evolução
 - [x] CLAUDE.md com as regras do projeto; "Resultado do mês" diz "mês zerado" com resultado zero; endereço inexistente no Financeiro volta para #/visao-geral
 
 ## Pendente (próximas etapas)

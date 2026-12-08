@@ -9,7 +9,7 @@ suite('acesso', async ({ ok, ctx, page, login, dbOf }) => {
   await db('await db.doc(B+"tasks/segredo").set({ title:"Tarefa do Luiz", area:"pessoal", status:"afazer", priority:"media", createdAt:1 })');
   ok('nome fixo saiu do título', (await p.title()) === 'Meu Painel');
   ok('marca mostra o primeiro nome de quem entrou', (await txt(p, '#brand-who')) === 'Luiz');
-  await p.goto(PAINEL + '#evolucao'); await wait(900);
+  await p.goto(PAINEL + '#configuracoes'); await wait(900);
   ok('dono vê Pessoas com acesso', (await txt(p)).includes('Pessoas com acesso') && (await txt(p)).includes('Você (administra)'));
 
   // ---------- someone not on the list ----------
@@ -42,7 +42,7 @@ suite('acesso', async ({ ok, ctx, page, login, dbOf }) => {
   const anaTasks = await a.evaluate(async uid => (await firebase.firestore().collection('users/' + uid + '/tasks').get()).docs.map(d => d.data().title), anaUid);
   ok('ela grava na pasta dela', anaTasks.includes('Tarefa da Ana'));
   ok('o Luiz não vê a tarefa dela', !(await txt(p)).includes('Tarefa da Ana'));
-  await a.goto(PAINEL + '#evolucao'); await wait(900);
+  await a.goto(PAINEL + '#configuracoes'); await wait(900);
   ok('ela não vê Pessoas com acesso', !(await txt(a)).includes('Pessoas com acesso'));
   const hack = await a.evaluate(async () => { try { await firebase.firestore().doc('config/access').set({ emails: ['ana.teste@gmail.com', 'intruso@gmail.com'] }); return 'gravou'; } catch (e) { return e.code; } });
   ok('ela não consegue mudar a lista', /permission/.test(hack), hack);
@@ -53,7 +53,7 @@ suite('acesso', async ({ ok, ctx, page, login, dbOf }) => {
   await fa.close();
 
   // ---------- revoke ----------
-  await p.goto(PAINEL + '#evolucao'); await wait(800);
+  await p.goto(PAINEL + '#configuracoes'); await wait(800);
   await p.click('.row:has-text("ana.teste@gmail.com") button:text("Remover")'); await wait(200);
   await p.click('.row:has-text("ana.teste@gmail.com") button:text("Confirmar remoção")'); await wait(1200);
   ok('remover tira da lista', (await p.evaluate(async () => (await firebase.firestore().doc('config/access').get()).data().emails.length)) === 0);
@@ -62,7 +62,7 @@ suite('acesso', async ({ ok, ctx, page, login, dbOf }) => {
   const kept = await (await fetch(EMU + 'users/' + anaUid + '/tasks', { headers: { Authorization: 'Bearer owner' } })).json();
   ok('os dados dela continuam guardados', (kept.documents || []).length === 1);
   const fa2 = await page(ca, FIN, 'ana fin2: '); await wait(2500);
-  const pc = await ctx(390, 844); const ph = await page(pc, PAINEL + '#evolucao', 'phone: '); await login(ph); await ph.goto(PAINEL + '#evolucao'); await wait(1200);
+  const pc = await ctx(390, 844); const ph = await page(pc, PAINEL + '#configuracoes', 'phone: '); await login(ph); await ph.goto(PAINEL + '#configuracoes'); await wait(1200);
   ok('celular: Pessoas com acesso sem rolagem lateral', (await txt(ph)).includes('Pessoas com acesso') && await ph.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await ph.click('#bottomnav .more-btn'); await wait(400);
   ok('celular: Sair da conta na lista do Mais', (await txt(ph, '.more-sheet')).includes('Sair da conta'));

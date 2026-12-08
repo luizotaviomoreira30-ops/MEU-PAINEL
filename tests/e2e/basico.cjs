@@ -56,7 +56,7 @@ suite('basico', async ({ ok, ctx, page, login, dbOf }) => {
   ok('metas: nova meta salva e listada', (await db('return (await db.collection(B+"goals").get()).docs.map(d=>d.data())')).some(g => g.title === 'Ler 12 livros') && (await txt(p)).includes('Ler 12 livros'));
 
   // ---------- backup ----------
-  await p.goto(PAINEL + '#evolucao'); await wait(800);
+  await p.goto(PAINEL + '#configuracoes'); await wait(800);
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }).catch(() => null), p.click('#backup-btn')]);
   let bk = null; if (dl) { const fs = require('fs'); bk = JSON.parse(fs.readFileSync(await dl.path(), 'utf8')); }
   ok('backup inclui as coleções novas', bk && bk.colecoes && ['tasks', 'birthdays', 'shopping', 'focusSessions'].every(k => Array.isArray(bk.colecoes[k])), bk ? Object.keys(bk.colecoes).join(',') : 'sem download');

@@ -32,7 +32,7 @@ suite('login', async ({ ok, ctx, page, login }) => {
 
   // the owner lets Bruno in
   const cl = await ctx(); const l = await page(cl, PAINEL); await login(l);
-  await l.goto(PAINEL + '#evolucao'); await wait(900);
+  await l.goto(PAINEL + '#configuracoes'); await wait(900);
   await l.fill('#access-email', 'bruno.lima@outlook.com'); await l.click('button:text("Liberar acesso")'); await wait(1200);
   await b.reload(); await wait(2800);
   ok('liberado, entra com e-mail e senha', await b.isVisible('.shell') && (await txt(b, '#greeting')).startsWith('Olá, Bruno'));
