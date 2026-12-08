@@ -569,7 +569,22 @@ details[open] > summary::before { content: "▾ "; }
 
 /* Login */
 .login { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding-block: 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.login-card { width: min(400px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 28px 24px; display: grid; gap: 14px; text-align: center; }
+.login-card { width: min(400px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 30px 26px; display: grid; gap: 14px; text-align: center;
+  position: relative; z-index: 1; box-shadow: 0 1px 2px rgba(20, 40, 30, .06), 0 24px 60px -12px color-mix(in srgb, var(--accent) 30%, transparent); }
+/* Fundo da tela de entrar: manchas suaves nas cores das áreas e uma trama de pontos que some no centro */
+.login { position: relative; overflow: hidden; isolation: isolate;
+  background:
+    radial-gradient(55% 50% at 12% 18%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+    radial-gradient(45% 45% at 88% 14%, color-mix(in srgb, var(--work) 22%, transparent), transparent 70%),
+    radial-gradient(50% 50% at 85% 88%, color-mix(in srgb, var(--life) 20%, transparent), transparent 70%),
+    radial-gradient(45% 45% at 15% 92%, color-mix(in srgb, var(--vora) 18%, transparent), transparent 70%),
+    var(--bg); }
+.login::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 1.2px, transparent 1.3px); background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 260px, #000 520px); mask-image: radial-gradient(circle at 50% 50%, transparent 0 260px, #000 520px); }
+.login-card .brand-mark { width: 52px; height: 52px; border-radius: 15px; justify-self: center; box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--accent) 60%, transparent); }
+.login-card .brand-mark svg { width: 28px; height: 28px; }
+.login-card .tagline { font-size: 13px; margin-top: -8px; }
 .login-card h1 { font-size: 26px; }
 .login-card p { color: var(--muted); font-size: 15px; }
 .login-card .btn { justify-content: center; padding: 12px 16px; font-size: 15px; }
@@ -601,7 +616,9 @@ body[data-auth="in"] .login { display: none; }
 <body data-auth="pending">
 <section class="login" id="login" aria-live="polite">
   <div class="login-card">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
     <h1>Meu Painel</h1>
+    <p class="tagline">Rotina, metas e finanças num lugar só</p>
     <p id="login-msg">Carregando…</p>
     <p class="form-error" id="login-err" hidden></p>
     <button type="button" class="btn primary" id="login-btn" hidden>
