@@ -8,7 +8,7 @@ const OWN = [
   "./js/main.js", "./js/store.js", "./js/domain.js", "./js/ui.js", "./js/charts.js",
   "./js/views/overview.js", "./js/views/transactions.js", "./js/views/txnForm.js", "./js/views/bills.js",
   "./js/views/accounts.js", "./js/views/loans.js", "./js/views/cards.js", "./js/views/budget.js",
-  "./js/views/reports.js", "./js/views/ledger.js", "./js/views/import.js", "./js/views/settings.js",
+  "./js/views/reports.js", "./js/views/position.js", "./js/views/ledger.js", "./js/views/import.js", "./js/views/settings.js",
   "../shared/fincore.js", "../shared/firebase-config.js", "../shared/login.js"
 ];
 // Fixed versions that never change: kept after the first download.

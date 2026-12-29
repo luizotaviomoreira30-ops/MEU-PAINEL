@@ -521,3 +521,12 @@ button.r-item { width: 100%; border: 0; border-top: 1px solid var(--line); backg
 }
 .kpi.hero.acc-hero { border-top: 7px solid var(--c, var(--navy-2)); }
 a.btn { text-decoration: none; }
+
+/* Relatório completo (Relatórios → Tudo hoje) */
+.pos-grid { align-items: start; }
+.pos-grid .pos-wide { grid-column: 1 / -1; }
+.pos-grid .muted { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+.pos-grid .muted.block { display: block; margin-top: 2px; }
+.pos-grid tfoot td { border-top: 2px solid var(--line); }
+.pos-grid td .neg, .pos-grid td.neg { color: var(--neg); }
+.pos-grid td .pos { color: var(--pos); }

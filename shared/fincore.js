@@ -350,6 +350,57 @@ export function netWorth(accounts, cards, txns, upTo = null, otherAssets = []) {
   return { assets, liabilities, net: assets - liabilities, invested, cash, receivable, cardsDebt, otherAssets: other };
 }
 
+/* ---------------- full position report ---------------- */
+// Everything you have and owe on a date: accounts, investments, money lent, loans, cards and
+// what falls due in the next days. Planned entries are estimates; balances count only what happened.
+export function financialPosition({ accounts = [], cards = [], txns = [], today, days = 30 }) {
+  const live = txns.filter(isLive);
+  const accs = accounts.filter(a => !a.deleted && accountGroup(a) !== "fora");
+  const bal = balances(accs, live, today);
+  const keep = a => a.status !== "encerrada" || bal[a.id];
+  const typeLabel = a => (ACCOUNT_TYPES[a.type] || ACCOUNT_TYPES.corrente).label;
+  const planned = pred => live.filter(t => t.kind === "transferencia" && t.status === "previsto" && pred(t))
+    .sort((x, y) => (x.dueDate || x.date).localeCompare(y.dueDate || y.date));
+  const plan = list => ({ plannedCount: list.length, plannedTotal: list.reduce((s, t) => s + t.amount, 0),
+    nextDue: list.length ? list[0].dueDate || list[0].date : null, nextAmount: list.length ? list[0].amount : 0,
+    lastDue: list.length ? list[list.length - 1].dueDate || list[list.length - 1].date : null });
+  const row = a => ({ id: a.id, name: a.name || "", institution: a.institution || "", type: a.type, typeLabel: typeLabel(a), status: a.status || "ativa", balance: bal[a.id] || 0 });
+  const byName = (x, y) => x.name.localeCompare(y.name, "pt-BR");
+
+  const cash = accs.filter(a => isCashAccount(a) && keep(a)).map(row).sort(byName);
+  const investments = accs.filter(a => a.type === "investimento" && keep(a)).map(row).sort(byName);
+  const receivables = accs.filter(a => a.type === "receber" && keep(a)).map(a => ({ ...row(a), owed: bal[a.id] || 0, ...plan(planned(t => t.fromId === a.id)) }))
+    .filter(r => r.owed || r.plannedCount).sort(byName);
+  const debts = accs.filter(a => a.type === "divida" && keep(a)).map(a => ({ ...row(a), owed: -(bal[a.id] || 0), ...plan(planned(t => t.toId === a.id)) }))
+    .filter(r => r.owed || r.plannedCount).sort(byName);
+
+  const cardRows = cards.filter(c => !c.deleted).map(c => {
+    const debt = Math.max(0, cardDebt(c, live, today));
+    const { limit } = cardLimit(c, live);
+    const currentId = invoiceFor(today, c.closingDay, c.dueDay);
+    const invs = cardInvoiceIds(c, live, today).map(id => invoiceSummary(c, live, id, today)).filter(i => i.open > 0);
+    const current = invoiceSummary(c, live, currentId, today);
+    const sum = f => invs.filter(f).reduce((s, i) => s + i.open, 0);
+    const next = invs.filter(i => i.status !== "aberta" || i.id === currentId).sort((x, y) => x.due.localeCompare(y.due))[0] || null;
+    return { id: c.id, name: c.name || "", institution: c.institution || "", status: c.status || "ativo", limit, used: debt, available: limit - debt, debt,
+      current: { id: currentId, open: Math.max(0, current.open), due: current.due, status: current.status },
+      next: next ? { id: next.id, open: next.open, due: next.due, status: next.status } : null,
+      overdue: sum(i => i.status === "vencida"), future: sum(i => i.id > currentId) };
+  }).filter(c => c.status !== "cancelado" || c.debt).sort(byName);
+
+  const to = addDaysIsoUTC(today, days);
+  const upcoming = payables(live, cards.filter(c => !c.deleted), today, { to });
+  const total = list => list.reduce((s, r) => s + r.balance, 0);
+  const worth = netWorth(accs, cards.filter(c => !c.deleted), live, today);
+  return {
+    asOf: today, days, worth,
+    totals: { cash: total(cash), invested: total(investments), receivable: receivables.reduce((s, r) => s + r.owed, 0),
+      debts: debts.reduce((s, r) => s + r.owed, 0), cards: cardRows.reduce((s, c) => s + c.debt, 0),
+      cardLimit: cardRows.reduce((s, c) => s + c.limit, 0), ...payablesTotals(upcoming) },
+    cash, investments, receivables, debts, cards: cardRows, upcoming
+  };
+}
+
 /* ---------------- recurring entries ---------------- */
 // Deterministic ids make generation idempotent: the same month never produces two entries.
 export const occurrenceId = (ruleId, mk) => ruleId + "_" + mk;

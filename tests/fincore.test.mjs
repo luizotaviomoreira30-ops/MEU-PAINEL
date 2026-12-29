@@ -477,3 +477,45 @@ test("a pagar: totais por dia, por semana (segunda a domingo) e por categoria", 
   assert.deepEqual(F.payablesByCategory(items, "pagar"), [
     { key: "fatura", amount: 30000, count: 1 }, { key: "luz", amount: 12000, count: 2 }, { key: "agua", amount: 5000, count: 1 }, { key: "", amount: 1000, count: 1 }]);
 });
+
+test("relatório completo: contas, investimentos, emprestei, dívidas, cartões e o que vence", () => {
+  const today = "2026-12-10";
+  const accounts = [
+    acc("nu", "corrente", 150000), acc("poup", "poupanca", 50000), { ...acc("velha", "corrente", 0), status: "encerrada" },
+    acc("cdb", "investimento", 200000), acc("joao", "receber", 0), acc("carro", "divida", -1200000),
+    acc("hist", "externo", 999999), { ...acc("apagada", "corrente", 70000), deleted: true }
+  ];
+  const nuCard = { id: "c1", name: "Roxinho", closingDay: 3, dueDay: 10, limit: 500000 };
+  const txns = [
+    txn({ kind: "transferencia", fromId: "nu", toId: "joao", amount: 30000, date: "2026-12-01" }),
+    txn({ kind: "transferencia", subtype: "recebimento_emprestimo", fromId: "joao", toId: "nu", amount: 30000, date: "2027-01-05", status: "previsto" }),
+    txn({ kind: "transferencia", fromId: "nu", toId: "carro", amount: 100000, date: "2026-12-05" }),
+    txn({ kind: "transferencia", fromId: "nu", toId: "carro", subtype: "pagamento_divida", amount: 100000, date: "2027-01-05", status: "previsto" }),
+    txn({ kind: "transferencia", fromId: "nu", toId: "carro", subtype: "pagamento_divida", amount: 100000, date: "2026-12-20", status: "previsto" }),
+    ...F.buildInstallments({ kind: "despesa", amount: 60000, date: "2026-12-04", categoryId: "compras" }, 3, nuCard, "g1"),
+    txn({ kind: "despesa", accountId: "nu", amount: 8000, date: "2026-12-15", status: "previsto", categoryId: "luz" }),
+    txn({ kind: "despesa", accountId: "nu", amount: 5000, date: "2026-12-12", status: "previsto", deleted: true })
+  ];
+  const p = F.financialPosition({ accounts, cards: [nuCard], txns, today, days: 30 });
+  assert.deepEqual(p.cash.map(a => a.id), ["nu", "poup"], "conta encerrada sem saldo, apagada e histórico ficam de fora");
+  assert.equal(p.totals.cash, 150000 - 30000 - 100000 + 50000);
+  assert.equal(p.totals.invested, 200000);
+  assert.equal(p.receivables[0].owed, 30000);
+  assert.equal(p.receivables[0].plannedCount, 1);
+  assert.equal(p.debts[0].owed, 1100000, "dívida em positivo, já descontado o que foi pago");
+  assert.equal(p.debts[0].plannedCount, 2);
+  assert.equal(p.debts[0].nextDue, "2026-12-20");
+  assert.equal(p.debts[0].lastDue, "2027-01-05");
+  const c = p.cards[0];
+  assert.equal(c.debt, 60000, "parcelas futuras contam na dívida do cartão");
+  assert.equal(c.available, 440000);
+  assert.equal(c.current.id, "2027-01");
+  assert.equal(c.current.open, 20000);
+  assert.equal(c.future, 40000);
+  assert.equal(p.totals.cards, 60000);
+  assert.equal(p.worth.net, p.totals.cash + p.totals.invested + p.totals.receivable - p.totals.debts - p.totals.cards);
+  // Próximos 30 dias (até 09/01): luz 15/12, parcela do carro 20/12 e 05/01, fatura de janeiro; a receber: João 05/01.
+  assert.deepEqual(p.upcoming.filter(x => x.type === "pagar").map(x => x.due), ["2026-12-15", "2026-12-20", "2027-01-05"], "fatura de 10/01 fica fora dos 30 dias");
+  assert.equal(p.totals.pay, 208000);
+  assert.equal(p.totals.receive, 30000);
+});
