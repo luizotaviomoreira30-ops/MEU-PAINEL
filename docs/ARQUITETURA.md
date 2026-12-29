@@ -81,7 +81,7 @@ Todo valor monetário é gravado em **centavos inteiros**, para não haver erro 
 | `finTxns` | lançamentos (ver tipos abaixo) |
 | `finCategories` | categorias de receita e despesa, personalizáveis, com subcategorias |
 | `finBudgets/{AAAA-MM}` | limites por categoria no mês |
-| `finRecurring` | regras de repetição (lançamentos fixos) |
+| `finRecurring` | regras de repetição (lançamentos fixos): modelo, dia, `startMonth` e, se tiver fim, `endMonth` (campo "Repetir até" do formulário) |
 | `finAudit` | trilha de auditoria: quem, quando, o quê, antes e depois |
 | `finSettings/main` | preferências, compartilhamento com o Painel, migração |
 | `finShare/summary` | resumo publicado para o Meu Painel (só os campos liberados) |

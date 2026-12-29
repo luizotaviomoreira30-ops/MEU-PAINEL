@@ -519,3 +519,12 @@ test("relatório completo: contas, investimentos, emprestei, dívidas, cartões 
   assert.equal(p.totals.pay, 208000);
   assert.equal(p.totals.receive, 30000);
 });
+
+test("recorrência com mês final: não passa do último mês", () => {
+  const rule = { id: "r1", day: 10, startMonth: "2027-01", endMonth: "2027-10", template: { kind: "receita", amount: 1295, desc: "Netflix" } };
+  const occ = F.recurrenceOccurrences(rule, "2027-01", 12);
+  assert.equal(occ.length, 10);
+  assert.equal(occ[0].date, "2027-01-10");
+  assert.equal(occ[9].date, "2027-10-10");
+  assert.equal(F.recurrenceOccurrences({ ...rule, endMonth: undefined }, "2027-01", 12).length, 12, "sem mês final, segue repetindo");
+});

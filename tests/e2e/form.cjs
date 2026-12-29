@@ -73,4 +73,23 @@ suite('form', async ({ ok, ctx, page, login, dbOf }) => {
   ok('celular: nenhum campo sai da tela', wide === 0, String(wide));
   ok('Mais detalhes fica depois da categoria', await ph.evaluate(() => { const c = document.querySelector('#f-categoryId'), m = document.querySelector('.more-box'); return !!(c.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING); }));
   if (process.env.SHOTS) { await ph.screenshot({ path: process.env.SHOTS + '/form-phone.png' }); await openNew(); await p.screenshot({ path: process.env.SHOTS + '/form-desk.png' }); }
+
+  // Repeat monthly until a chosen month (e.g. a shared subscription that changes price later).
+  const start = (() => { const d = new Date(); const m = new Date(d.getFullYear(), d.getMonth() + 1, 10); return m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0') + '-10'; })();
+  const addMk = (mk, n) => { const d = new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1 + n, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  const END = addMk(start.slice(0, 7), 9);
+  await p.goto(FIN + '#/a-pagar-receber'); await wait(900);
+  await p.click('button:text("+ Conta a receber")'); await wait(400);
+  await p.fill('#f-desc', 'ALESSANDRA (NETFLIX)'); await p.fill('#f-amount', '12,95'); await p.fill('#f-date', start); await p.selectOption('#f-categoryId', 'reembolsos'); await p.selectOption('#f-accountId', 'nubank');
+  await p.evaluate(() => { document.querySelector('.modal .more-box').open = true; });
+  ok('"Repetir até" só aparece com Repetir marcado', !(await visible('#f-repeatUntil')));
+  await p.check('#f-repeat'); await wait(200);
+  ok('"Repetir até" aparece', await visible('#f-repeatUntil'));
+  await p.fill('#f-repeatUntil', addMk(start.slice(0, 7), -1)); await p.click('.modal button[type=submit]'); await wait(500);
+  ok('mês final antes do início: avisa e não salva', (await txt(p, '.modal')).includes('precisa ser igual ou depois'));
+  await p.fill('#f-repeatUntil', END); await p.click('.modal button[type=submit]'); await wait(2500);
+  const rules = await db('return (await db.collection(B+"finRecurring").get()).docs.map(d => d.data())');
+  ok('recorrência guarda o mês final', rules.length === 1 && rules[0].endMonth === END && rules[0].template.amount === 1295, JSON.stringify(rules));
+  const made = await db('return (await db.collection(B+"finTxns").get()).docs.map(d => d.data()).filter(t => t.recurrence).map(t => t.date).sort()');
+  ok('10 meses a receber, do dia 10 de ' + start.slice(0, 7) + ' até ' + END, made.length === 10 && made[0] === start && made[9] === END + '-10' && made.every(d => d.endsWith('-10')), made.join(','));
 });

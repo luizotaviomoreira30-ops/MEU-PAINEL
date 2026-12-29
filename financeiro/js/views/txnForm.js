@@ -33,7 +33,7 @@ function toValues(t) {
     kind: t.kind || "despesa", desc: t.desc || "", amount: t.kind === "ajuste" ? "" : moneyField(t.amount), date: t.date || today(),
     where, fromId: t.fromId || "", toId: t.toId || "", accountId: t.accountId || "", status: t.status || "efetivado",
     dueDate: t.dueDate || "", paidDate: t.paidDate || "", categoryId: t.categoryId || "", subcategory: t.subcategory || "",
-    method: t.method || "", tags: (t.tags || []).join(", "), notes: t.notes || "", parcelas: "1", repeat: false, target: ""
+    method: t.method || "", tags: (t.tags || []).join(", "), notes: t.notes || "", parcelas: "1", repeat: false, repeatUntil: "", target: ""
   };
 }
 
@@ -134,6 +134,8 @@ export function openTxnForm(app, existing = null, preset = {}) {
         { more: true, key: "method", label: "Forma de pagamento", type: "select", options: METHODS, show: s => (s.kind === "despesa" || s.kind === "receita") && !isCard(s) },
         { more: true, key: "repeat", label: "Repetir todo mês", type: "checkbox", hint: "(aluguel, salário, assinatura): o painel cria os próximos meses como previstos, sem duplicar.",
           show: s => isNew && !locked && (s.kind === "despesa" || s.kind === "receita") && (Number(s.parcelas) || 1) === 1 },
+        { more: true, key: "repeatUntil", label: "Repetir até (opcional)", type: "month", hint: "Último mês que entra. Vazio: repete sem fim.",
+          show: s => s.repeat && isNew && !locked && (s.kind === "despesa" || s.kind === "receita") && (Number(s.parcelas) || 1) === 1 },
         { more: true, key: "tags", label: "Etiquetas (separe por vírgula)", full: true, placeholder: "Ex.: viagem, casa" },
         { more: true, key: "notes", label: "Observações", type: "textarea", rows: 2, full: true }
       ],
@@ -213,13 +215,14 @@ export function openTxnForm(app, existing = null, preset = {}) {
         return true;
       }
       if (isNew && s.repeat && (kind === "despesa" || kind === "receita")) {
+        const mk = s.date.slice(0, 7), until = /^\d{4}-\d{2}$/.test(s.repeatUntil || "") ? s.repeatUntil : null;
+        if (until && until < mk) return "O mês final da repetição precisa ser igual ou depois do mês da data.";
         const ruleId = app.store.newId("finRecurring");
         const { date, status, dueDate, paidDate, ...template } = txn;
-        await app.store.save("finRecurring", { id: ruleId, template, day: Number(s.date.slice(8)), startMonth: s.date.slice(0, 7), active: true }, "criar");
-        const mk = s.date.slice(0, 7);
+        await app.store.save("finRecurring", { id: ruleId, template, day: Number(s.date.slice(8)), startMonth: mk, ...(until ? { endMonth: until } : {}), active: true }, "criar");
         await app.store.save("finTxns", { ...txn, id: F.occurrenceId(ruleId, mk), recurrence: { ruleId, period: mk } }, "criar");
         const made = await app.store.generateRecurring(mk, 12);
-        toast("Lançado e repetido nos próximos meses" + (made ? " (" + made + " previstos criados)" : ""));
+        toast((until ? "Lançado e repetido até " + monthLabel(until).toLowerCase() : "Lançado e repetido nos próximos meses") + (made ? " (" + made + " previstos criados)" : ""));
         return true;
       }
       await app.store.save("finTxns", existing && !preset.duplicate ? { ...existing, ...txn, id: existing.id } : txn);
