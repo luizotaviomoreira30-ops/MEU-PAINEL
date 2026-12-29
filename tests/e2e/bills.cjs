@@ -24,7 +24,7 @@ suite('bills', async ({ ok, ctx, page, login, dbOf }) => {
   `, { late: plus(-3), in5: plus(5), in10: plus(10), T, inv, CLOSE, DUE });
   await wait(1500);
   let m = await txt(p);
-  ok('A pagar (água + fatura), A receber, Vencido', m.includes('R$ 340,00') && m.includes('R$ 3.000,00') && m.includes('R$ 180,00') && m.includes('1 conta atrasada'), m.slice(0, 300));
+  ok('A pagar (água + fatura + luz vencida), A receber, Vencido', m.includes('R$ 520,00') && m.includes('inclui R$ 180,00 vencido') && m.includes('R$ 3.000,00') && m.includes('R$ 180,00') && m.includes('1 conta atrasada'), m.slice(0, 300));
   ok('Saldo depois disso (estimativa)', m.includes('R$ 3.480,00') && m.includes('estimativa'));
   ok('vencida mostra há quantos dias', m.includes('venceu há 3 dias'));
   ok('fatura em aberto entra; transferência entre contas não', m.includes('Fatura Roxinho') && !m.includes('R$ 50,00'));
@@ -49,6 +49,12 @@ suite('bills', async ({ ok, ctx, page, login, dbOf }) => {
   const luz = await db('return (await db.doc(B+"finTxns/luz").get()).data()');
   ok('Paguei efetiva com a data de hoje', luz.status === 'efetivado' && luz.paidDate === T);
   ok('some da lista e do Vencido', !(await txt(p)).includes('Conta de luz') && (await txt(p)).includes('nada atrasado'));
+  // A value to receive that is already late still counts in "A receber" (the case of a loan someone has not paid back yet).
+  await db(`await db.doc(B+"finTxns/miguel").set({ kind:"receita", desc:"Miguel", amount:50000, date:arg, accountId:"nubank", status:"previsto", createdAt:Date.now(), updatedAt:Date.now() });`, plus(-2));
+  await wait(1200); m = await txt(p);
+  ok('a receber atrasado entra no A receber e no Vencido', m.includes('R$ 3.500,00') && m.includes('inclui R$ 500,00 em atraso') && m.includes('1 valor a receber em atraso'), m.slice(0, 400));
+  await db(`await db.doc(B+"finTxns/miguel").update({ deleted:true })`);
+  await wait(800);
   await p.click('button:text("+ Conta a pagar")'); await wait(400);
   ok('nova conta abre como previsto, na conta', (await p.inputValue('#f-status')) === 'previsto' && (await p.inputValue('#f-where')) === 'a:nubank');
   await p.fill('#f-desc', 'Internet'); await p.fill('#f-amount', '120'); await p.fill('#f-date', plus(2));

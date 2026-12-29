@@ -5,7 +5,7 @@ suite('integ', async ({ ok, ctx, page, login, dbOf }) => {
   const T = plus(0), MK = T.slice(0, 7);
   const c = await ctx(); const p = await page(c, PAINEL); await login(p); const db = dbOf(p);
 
-  ok('menu agrupado em 5 seções', (await p.$$eval('#tabs .grp', e => e.map(x => x.textContent))).join('|') === 'Visão geral|Organização|Desenvolvimento|Vida pessoal|Financeiro');
+  ok('menu agrupado em 6 seções', (await p.$$eval('#tabs .grp', e => e.map(x => x.textContent))).join('|') === 'Visão geral|Organização|Desenvolvimento|Vida pessoal|Financeiro|Sistema', (await p.$$eval('#tabs .grp', e => e.map(x => x.textContent))).join('|'));
   ok('link para abrir o Meu Financeiro no menu', !!(await p.$('#tabs a.ext[href="./financeiro/"]')));
   await p.goto(PAINEL + '#financeiro'); await wait(900);
   ok('sem contas no Financeiro: explica o que fazer', (await txt(p)).includes('ainda não cadastrou contas ou cartões'));

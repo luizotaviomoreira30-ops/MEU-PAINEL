@@ -21,6 +21,7 @@ Estado real de cada parte. "Feito" = implementado, testado e publicado. Nada aqu
 - [x] Contas a pagar em painel: "Vence esta semana", calendário de vencimentos colorido pelo valor (clique mostra o dia), saídas por semana (ou mês) e totais por categoria
 - [x] Emprestei dinheiro: valor a receber por pessoa, devoluções combinadas, "Recebi" abate sozinho (o que passar vira receita), "Dar como perdido"
 - [x] Relatórios com exportação CSV, Excel e PDF
+- [x] Contas a pagar e receber: "A pagar" e "A receber" incluem o que já venceu e não foi pago ou recebido
 - [x] Relatório completo (Relatórios → Tudo hoje): contas, investimentos, cartões, empréstimos, valores a receber e o que vence em 30 dias (estimativa), na tela, em PDF e em Excel, junto com os resultados do período
 - [x] Abre sem internet e sempre carrega a versão nova quando há internet (service worker `financeiro/sw.js`)
 - [x] Backup: "Último backup há X dias" em Configurações e aviso na Visão geral depois de 30 dias; nome exibido editável (guardados no aparelho)

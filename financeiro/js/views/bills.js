@@ -45,11 +45,12 @@ export function viewBills(app) {
   const count = (arr, type) => arr.filter(x => x.type === type).length;
   const week = F.payables(txns, cards, t, { from: t, to: addDaysIso(t, 6) }).filter(x => x.type === "pagar");
   const kpis = h("div", { class: "kpis five" },
-    kpi("A pagar", "down", brl(aheadT.pay), plural(count(ahead, "pagar"), "conta", "contas") + " · " + periodLabel),
+    // Overdue items still have to be paid or received, so they count here too.
+    kpi("A pagar", "down", brl(aheadT.pay + lateT.pay), plural(count(ahead, "pagar") + count(late, "pagar"), "conta", "contas") + " · " + periodLabel + (lateT.pay ? " · inclui " + brl(lateT.pay) + " vencido" : "")),
     kpi("Vence esta semana", "calendar", brl(week.reduce((n, x) => n + x.amount, 0)), week.length ? plural(week.length, "conta", "contas") + " · " + ddmm(t) + " a " + ddmm(addDaysIso(t, 6)) : "nada nos próximos 7 dias"),
-    kpi("A receber", "up", brl(aheadT.receive), plural(count(ahead, "receber"), "valor", "valores") + " · " + periodLabel),
-    kpi("Vencido", "alert", brl(lateT.pay), lateT.pay || lateT.receive
-      ? [lateT.pay ? plural(count(late, "pagar"), "conta atrasada", "contas atrasadas") : null, lateT.receive ? brl(lateT.receive) + " a receber em atraso" : null].filter(Boolean).join(" · ")
+    kpi("A receber", "up", brl(aheadT.receive + lateT.receive), plural(count(ahead, "receber") + count(late, "receber"), "valor", "valores") + " · " + periodLabel + (lateT.receive ? " · inclui " + brl(lateT.receive) + " em atraso" : "")),
+    kpi("Vencido", "alert", brl(lateT.pay + lateT.receive), lateT.pay || lateT.receive
+      ? [lateT.pay ? plural(count(late, "pagar"), "conta atrasada", "contas atrasadas") : null, lateT.receive ? plural(count(late, "receber"), "valor a receber", "valores a receber") + " em atraso" : null].filter(Boolean).join(" · ")
       : "nada atrasado", lateT.pay ? "warn" : ""),
     kpi("Saldo depois disso", "wallet", brl(after), "estimativa: saldo de hoje em contas (" + brl(cash) + ") + a receber − a pagar, incluindo atrasados", after < 0 ? "neg-v" : ""));
 
